@@ -1,0 +1,23 @@
+{
+  "name": "naissance-2027",
+  "version": "1.0.0",
+  "description": "NAISSANCE 2027 — IGNITE: Beyond Business (SDMIMD Mysuru) Dynamic Registration, UPI Payment Verification & Entry Pass System",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/api.test.js",
+    "cf:login": "wrangler login",
+    "cf:d1:init": "wrangler d1 execute naissance-2027-db --remote --file=schema.sql",
+    "cf:deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "nodemailer": "^6.9.16",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "wrangler": "^4.169.1"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+.env
+*.db
+*.db-shm
+*.db-wal
+uploads/
+.wrangler/
+pages-dist/
+pages-build-tmp/
+.agents/

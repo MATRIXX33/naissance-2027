@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none" role="img" aria-label="NAISSANCE Ignite Phoenix Crest">
+  <defs>
+    <linearGradient id="flameGold" x1="25" y1="210" x2="215" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e11d48"/>
+      <stop offset="45%" stop-color="#f97316"/>
+      <stop offset="85%" stop-color="#ffb606"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+    <linearGradient id="flameCore" x1="120" y1="220" x2="120" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9f1239"/>
+      <stop offset="50%" stop-color="#ea580c"/>
+      <stop offset="100%" stop-color="#ffd15c"/>
+    </linearGradient>
+    <radialGradient id="aura" cx="50%" cy="48%" r="50%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#e11d48" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#080608" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="120" cy="120" r="112" fill="url(#aura)"/>
+  <!-- Outer Wing Sweeps -->
+  <path d="M120 154 C82 140 36 105 24 48 C48 64 74 74 98 88 C74 58 58 34 48 18 C78 36 100 58 114 88 C117 70 118 46 120 22 C122 46 123 70 126 88 C140 58 162 36 192 18 C182 34 166 58 142 88 C166 74 192 64 216 48 C204 105 158 140 120 154 Z" fill="url(#flameGold)"/>
+  <!-- Secondary Wing Plumes -->
+  <path d="M116 146 C76 144 42 124 22 92 C48 106 76 112 104 118 Z" fill="url(#flameCore)" opacity="0.9"/>
+  <path d="M124 146 C164 144 198 124 218 92 C192 106 164 112 136 118 Z" fill="url(#flameCore)" opacity="0.9"/>
+  <!-- Phoenix Head & Crest -->
+  <path d="M120 40 C128 52 132 66 126 80 L138 72 C134 86 128 96 120 108 C112 96 106 86 102 72 L114 80 C108 66 112 52 120 40 Z" fill="#fde68a"/>
+  <!-- Rising Tail Feathers -->
+  <path d="M120 132 C104 156 96 184 102 216 C110 194 116 178 120 164 C124 178 130 194 138 216 C144 184 136 156 120 132 Z" fill="url(#flameGold)"/>
+  <path d="M108 146 C86 168 74 192 78 214 C90 194 98 176 108 160 Z" fill="url(#flameCore)" opacity="0.85"/>
+  <path d="M132 146 C154 168 166 192 162 214 C150 194 142 176 132 160 Z" fill="url(#flameCore)" opacity="0.85"/>
+  <!-- Inner Spark Core -->
+  <circle cx="120" cy="116" r="10" fill="#fffbeb" opacity="0.92"/>
+</svg>
