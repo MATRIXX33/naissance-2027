@@ -18,12 +18,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-page="home">
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
 
   <header class="site-header">
     <div class="container header-inner">
-      <a href="#top" class="brand" aria-label="NAISSANCE 2027 SDMIMD Home">
+      <a href="/" class="brand" aria-label="NAISSANCE 2027 SDMIMD Home">
         <span class="brand-logo-wrap">
           <img src="assets/sdmimd-logo.png" alt="SDMIMD Mysuru" width="1000" height="384" class="brand-logo brand-logo--light">
           <img src="assets/sdmimd-logo-dark.png" alt="SDMIMD Mysuru" width="1000" height="384" class="brand-logo brand-logo--dark">
@@ -31,31 +31,21 @@
         <span class="brand-divider" aria-hidden="true"></span>
         <span class="brand-text">
           <span class="brand-title">NAISSANCE 2027</span>
-          <span class="brand-sub">IGNITE · Beyond Business</span>
+          <span class="brand-sub">IGNITE: Beyond Business</span>
         </span>
       </a>
 
       <div class="header-controls">
-        <nav class="site-nav" aria-label="Primary">
+        <nav id="primary-nav" class="site-nav" aria-label="Primary">
           <ul class="nav-list">
-            <li><a href="#showcase">Theme</a></li>
-            <li><a href="#events">Arenas</a></li>
-            <li><a href="#register">Register</a></li>
-            <li><a href="#track">Entry Pass</a></li>
-            <li><a href="#rules">Rules</a></li>
-            <li><a href="admin.html" class="nav-admin-link">Admin</a></li>
-            <li><a href="#register" class="nav-cta">Register Team <span aria-hidden="true">→</span></a></li>
+            <li><a href="/" class="is-current">Home</a></li>
+            <li><a href="/theme">Theme &amp; SDMIMD</a></li>
+            <li><a href="/arenas">12 Arenas</a></li>
+            <li><a href="/register">Register</a></li>
+            <li><a href="/rules">Rules &amp; Contact</a></li>
+            <li><a href="/register" class="nav-cta">Register Now <span aria-hidden="true">→</span></a></li>
           </ul>
         </nav>
-
-        <button type="button" id="motion-toggle" class="icon-ctrl" aria-label="Pause background embers" title="Pause or resume ambient embers">
-          <svg id="motion-icon-pause" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
-          </svg>
-          <svg id="motion-icon-play" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
-            <polygon points="6 4 20 12 6 20 6 4"/>
-          </svg>
-        </button>
 
         <button type="button" id="theme-toggle" class="icon-ctrl" aria-label="Switch color theme" title="Switch dark or light theme">
           <svg class="theme-icon-light" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -65,31 +55,21 @@
             <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
           </svg>
         </button>
+
+        <button type="button" id="nav-toggle-btn" class="icon-ctrl nav-toggle-btn" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+          </svg>
+        </button>
       </div>
     </div>
   </header>
 
   <main id="main-content" tabindex="-1">
-    <!-- CINEMATIC HERO WITH BESPOKE PHOENIX ARTWORK & EMBER CANVAS -->
+    <!-- CINEMATIC HERO: UNCOVERED 3D PHOENIX + OPENING CEREMONY COUNTDOWN -->
     <section id="top" class="hero">
       <div class="hero-media-wrap" aria-hidden="true">
-        <img
-          src="assets/hero-phoenix.jpg"
-          alt="Molten gold and crimson Phoenix rising from embers"
-          width="1920"
-          height="1080"
-          fetchpriority="high"
-          loading="eager"
-          class="hero-phoenix-bg parallax-bg"
-        >
-        <img
-          src="assets/campus-topview.jpg"
-          alt=""
-          width="2560"
-          height="1053"
-          loading="eager"
-          class="hero-campus-tint"
-        >
+        <img src="assets/campus-topview.jpg" alt="" width="2560" height="1053" loading="eager" class="hero-campus-tint">
         <div class="hero-scrim"></div>
         <canvas id="ember-canvas" class="ember-canvas"></canvas>
       </div>
@@ -98,17 +78,17 @@
         <div class="hero-copy">
           <div class="eyebrow-pill js-hero-anim">
             <span class="pulse-dot" aria-hidden="true"></span>
-            <span>SDMIMD MYSURU · EST. 1993 · FLAGSHIP ANNUAL FEST</span>
+            <span>HOST INSTITUTION · SDMIMD MYSURU · EST. 1993</span>
           </div>
 
           <h1 class="hero-title js-hero-title">
             <span class="hero-year-line">2027 EDITION</span>
             <span class="hero-wordmark">NAISSANCE</span>
-            <span class="hero-theme-line">IGNITE : BEYOND BUSINESS</span>
+            <span class="hero-theme-line">IGNITE: BEYOND BUSINESS</span>
           </h1>
 
           <p class="hero-lead js-hero-anim">
-            Beyond balance sheets and boardrooms. Enter a crucible of strategic mastery, entrepreneurial fire, and cultural brilliance at the foothills of Chamundi Hill.
+            Beyond balance sheets and boardrooms. Join tomorrow's leaders and creators across 12 flagship management and cultural arenas at SDMIMD, Mysuru.
           </p>
 
           <div class="hero-metrics-bento js-hero-anim">
@@ -121,605 +101,200 @@
               <strong class="metric-val">₹<span id="prize-counter" data-target="300000">3,00,000</span></strong>
             </div>
             <div class="metric-tile">
-              <span class="metric-kicker">Arenas</span>
+              <span class="metric-kicker">Competitions</span>
               <strong class="metric-val" id="hero-event-count">12 Flagship</strong>
             </div>
             <div class="metric-tile">
-              <span class="metric-kicker">Gate Reporting</span>
+              <span class="metric-kicker">Reporting</span>
               <strong class="metric-val">8:30 AM IST</strong>
             </div>
           </div>
 
           <div class="hero-actions js-hero-anim">
-            <a href="#register" class="btn btn-fire btn-lg js-magnetic">
-              <span>Enter an Arena</span>
+            <a href="/register" class="btn btn-fire btn-lg js-magnetic">
+              <span>Register PG / UG / Contingent</span>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </a>
-            <a href="#events" class="btn btn-glass btn-lg">Explore All 12 Events</a>
-            <a href="#track" class="btn btn-outline-gold btn-lg">Track Entry Pass</a>
+            <a href="/arenas" class="btn btn-glass btn-lg">Explore All 12 Arenas</a>
           </div>
         </div>
 
-        <aside class="hero-telemetry-card js-hero-card" aria-label="Countdown and Fest Telemetry">
-          <div class="telemetry-top">
-            <span class="live-chip">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-              Deadline: 5 Feb 2027
-            </span>
-            <span class="mono-tag">SDMIMD · MYSURU</span>
-          </div>
-
-          <p class="telemetry-label">Opening Ceremony Countdown · 8:30 AM IST</p>
-
-          <div class="countdown-grid" aria-live="off">
-            <div class="cd-cell"><strong class="cd-num" id="cd-days">--</strong><span class="cd-unit">Days</span></div>
-            <div class="cd-cell"><strong class="cd-num" id="cd-hours">--</strong><span class="cd-unit">Hrs</span></div>
-            <div class="cd-cell"><strong class="cd-num" id="cd-mins">--</strong><span class="cd-unit">Min</span></div>
-            <div class="cd-cell"><strong class="cd-num" id="cd-secs">--</strong><span class="cd-unit">Sec</span></div>
-          </div>
-
-          <div class="telemetry-stats">
-            <div class="t-stat">
-              <strong id="stat-teams">0</strong>
-              <span>Confirmed Teams</span>
-            </div>
-            <div class="t-stat">
-              <strong id="stat-participants">0</strong>
-              <span>Verified Contenders</span>
+        <!-- RIGHT COLUMN: BOTH ANIMATED 3D PHOENIX & COUNTDOWN VISIBLE ON DESKTOP & MOBILE -->
+        <div class="hero-visual-col">
+          <div class="phoenix-3d-stage js-phoenix-stage" aria-label="Animated 3D Phoenix of IGNITE: Beyond Business">
+            <div class="phoenix-3d-frame">
+              <img
+                src="assets/hero-phoenix.jpg"
+                alt="NAISSANCE 2027 Rising Golden Phoenix of IGNITE: Beyond Business"
+                width="1920"
+                height="1080"
+                fetchpriority="high"
+                loading="eager"
+                class="phoenix-3d-bg-img"
+              >
+              <div class="phoenix-3d-aura"></div>
+              <canvas class="phoenix-3d-canvas"></canvas>
+              <img src="assets/phoenix-emblem.svg" alt="" width="64" height="64" class="phoenix-floating-seal">
+              <div class="phoenix-caption-bar">
+                <span>IGNITE: Beyond Business</span>
+                <span>SDMIMD Mysuru</span>
+              </div>
             </div>
           </div>
 
-          <div class="telemetry-footer">
-            <button type="button" id="add-calendar-btn" class="btn-inline">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-              Add Dates (.ics)
-            </button>
-            <a href="#venue" class="btn-inline">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-              Campus Map
-            </a>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- BENTO ARTWORK SHOWCASE: THEME, TRACKS & SDMIMD LEGACY -->
-    <section id="showcase" class="section section-bento">
-      <div class="container">
-        <div class="section-head js-reveal">
-          <p class="section-kicker">The Spirit of Naissance</p>
-          <h2>Where Strategy Ignites Legacy</h2>
-          <p class="section-sub">
-            Inspired by <strong>IGNITE – Beyond Business</strong>, NAISSANCE challenges tomorrow's executives and creators across two intense days at SDMIMD Mysuru.
-          </p>
-        </div>
-
-        <div class="bento-grid js-stagger-grid">
-          <article class="bento-card bento-card--wide bento-art-card">
-            <img src="assets/arena-management.jpg" alt="Architectural obsidian monoliths illuminated by molten gold light" width="1920" height="1080" loading="lazy" class="bento-art-img">
-            <div class="bento-overlay"></div>
-            <div class="bento-content">
-              <span class="badge badge--mgmt">8 Flagship Arenas · PG Exclusive</span>
-              <h3>Management &amp; Leadership Battles</h3>
-              <p>From Best Manager (<em>IGNIS</em>) and Boardroom Crisis (<em>BEYOND PARADIGM</em>) to Finance, Marketing, HR, Business Analytics, Venture Pitching, and Business Quiz.</p>
-              <a href="#events" class="bento-link js-filter-jump" data-filter="management">Explore 8 PG Arenas →</a>
-            </div>
-          </article>
-
-          <article class="bento-card bento-card--wide bento-art-card">
-            <img src="assets/arena-cultural.jpg" alt="Swirling golden and crimson light ribbons across a dark stage" width="1920" height="1080" loading="lazy" class="bento-art-img">
-            <div class="bento-overlay"></div>
-            <div class="bento-content">
-              <span class="badge badge--extra">4 Showcase Arenas · UG &amp; PG · Day 1</span>
-              <h3>Extra-Curricular Stage &amp; Strategy</h3>
-              <p>Open to both Undergraduate and Postgraduate talent on Day 1 (5th Feb 2027): Group Dance, Solo/Duet Singing, Photography, and Chess.</p>
-              <a href="#events" class="bento-link js-filter-jump" data-filter="extracurricular">Explore Day 1 Arenas →</a>
-            </div>
-          </article>
-
-          <article class="bento-card bento-text-card">
-            <p class="section-kicker">About the Theme</p>
-            <h3>IGNITE: Beyond Business</h3>
-            <p>
-              Turning ideas into enterprises, enterprises into impact, and impact into legacy. IGNITE unites intellect and imagination, strategy and sustainability, ambition and ethics—pushing contenders to embrace uncertainty and discover the leader within.
-            </p>
-          </article>
-
-          <article class="bento-card bento-campus-card">
-            <div class="campus-copy">
-              <p class="section-kicker">Host Institution · Est. 1993</p>
-              <h3>SDMIMD, Mysuru</h3>
-              <p>
-                Promoted by the SDM Educational Trust under the visionary leadership of <strong>Dr. D. Veerendra Heggade</strong>, combining academic rigor with <strong>13+ international university partnerships</strong>.
-              </p>
-            </div>
-            <div class="campus-photos">
-              <img src="assets/campus-entrance.jpg" alt="SDMIMD Mysuru main entrance" width="1200" height="800" loading="lazy">
-              <img src="assets/campus-grounds.jpg" alt="SDMIMD Mysuru landscaped campus courtyard" width="1200" height="800" loading="lazy">
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- DYNAMIC ARENAS SHOWCASE -->
-    <section id="events" class="section section-events">
-      <div class="container">
-        <div class="section-head js-reveal">
-          <div>
-            <p class="section-kicker">12 Competitive Arenas</p>
-            <h2>Choose Your Arena</h2>
-            <p class="section-sub">
-              Every arena carries a <strong>fixed flat fee per team</strong> regardless of squad size within its permitted range. Select any card to read the full brief, prize tiers, and coordinators.
-            </p>
-          </div>
-        </div>
-
-        <div class="events-toolbar">
-          <div class="filter-pills" role="group" aria-label="Filter arenas by category">
-            <button type="button" class="filter-btn is-active" data-filter="all" aria-pressed="true">All Arenas (12)</button>
-            <button type="button" class="filter-btn" data-filter="management" aria-pressed="false">Management · PG Only (8)</button>
-            <button type="button" class="filter-btn" data-filter="extracurricular" aria-pressed="false">Extra-Curricular · UG &amp; PG · Day 1 (4)</button>
-          </div>
-
-          <search class="event-search-wrap">
-            <label for="event-search" class="visually-hidden">Search NAISSANCE arenas</label>
-            <input type="search" id="event-search" placeholder="Search arena, domain, or coordinator..." autocomplete="off">
-          </search>
-        </div>
-
-        <div id="events-grid" class="events-grid" aria-live="polite">
-          <div class="loading-skeleton">Igniting NAISSANCE 2027 arenas...</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- INTERACTIVE 4-STEP REGISTRATION & LIVE TEAM PASS BUILDER -->
-    <section id="register" class="section section-register">
-      <div class="container">
-        <div class="section-head js-reveal">
-          <p class="section-kicker">Interactive Registration &amp; Direct UPI Verification</p>
-          <h2>Forge Your Squad &amp; Register</h2>
-          <p class="section-sub">
-            Watch your digital squad dossier build live as you pick an arena, enter members, crown your Team Leader, and submit your UPI payment reference.
-          </p>
-        </div>
-
-        <div class="register-layout">
-          <!-- LIVE DIGITAL SQUAD DOSSIER PREVIEW -->
-          <aside class="dossier-preview" aria-label="Live Squad Dossier and Fee Summary">
-            <div class="dossier-head">
-              <img src="assets/sdmimd-logo-dark.png" alt="SDMIMD" width="1000" height="384" class="dossier-sdm-logo dossier-sdm-logo--dark">
-              <img src="assets/sdmimd-logo.png" alt="SDMIMD" width="1000" height="384" class="dossier-sdm-logo dossier-sdm-logo--light">
-              <span class="dossier-edition">NAISSANCE 2027</span>
+          <aside class="hero-telemetry-card js-hero-card" aria-label="Opening Ceremony Countdown">
+            <div class="telemetry-top">
+              <span class="live-chip">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                Deadline: 5 Feb 2027
+              </span>
+              <span class="mono-tag">SDMIMD · MYSURU</span>
             </div>
 
-            <div class="dossier-arena-banner" id="dossier-banner">
-              <img src="assets/arena-management.jpg" alt="" width="1920" height="1080" id="dossier-banner-img" class="dossier-banner-img">
-              <div class="dossier-banner-scrim"></div>
-              <div class="dossier-banner-copy">
-                <span class="badge badge--mgmt" id="sum-category-badge">Select an Arena</span>
-                <h3 id="sum-event-title">No Arena Selected</h3>
-                <p id="sum-event-tagline">Choose an arena on Step 1 or click Register on any card.</p>
+            <p class="telemetry-label">Opening Ceremony Countdown · 8:30 AM IST</p>
+
+            <div class="countdown-grid" aria-live="off">
+              <div class="cd-cell"><strong class="cd-num" id="cd-days">--</strong><span class="cd-unit">Days</span></div>
+              <div class="cd-cell"><strong class="cd-num" id="cd-hours">--</strong><span class="cd-unit">Hrs</span></div>
+              <div class="cd-cell"><strong class="cd-num" id="cd-mins">--</strong><span class="cd-unit">Min</span></div>
+              <div class="cd-cell"><strong class="cd-num" id="cd-secs">--</strong><span class="cd-unit">Sec</span></div>
+            </div>
+
+            <div class="telemetry-stats">
+              <div class="t-stat">
+                <strong id="stat-teams">0</strong>
+                <span>Confirmed Teams</span>
+              </div>
+              <div class="t-stat">
+                <strong id="stat-participants">0</strong>
+                <span>Verified Contenders</span>
               </div>
             </div>
 
-            <div class="dossier-body">
-              <div class="live-team-strip">
-                <div>
-                  <span class="mini-label">Team Name</span>
-                  <strong id="live-team-name">Your Squad Name</strong>
-                </div>
-                <div>
-                  <span class="mini-label">Degree</span>
-                  <strong id="live-degree">PG</strong>
-                </div>
-              </div>
-
-              <dl class="sum-specs">
-                <div class="spec-row"><dt>Eligibility</dt><dd id="sum-eligibility">—</dd></div>
-                <div class="spec-row"><dt>Schedule</dt><dd id="sum-day">—</dd></div>
-                <div class="spec-row"><dt>Team Size</dt><dd id="sum-team-size">—</dd></div>
-                <div class="spec-row"><dt>Prize Pool</dt><dd id="sum-prizes">—</dd></div>
-                <div class="spec-row"><dt>Slots Left</dt><dd id="sum-slots">—</dd></div>
-              </dl>
-
-              <div class="live-roster-box">
-                <span class="mini-label">Live Squad Roster</span>
-                <ul id="live-roster-list" class="live-roster-list">
-                  <li class="hint">Add your squad in Step 3 to preview members &amp; Team Leader.</li>
-                </ul>
-              </div>
-
-              <div class="fee-ledger">
-                <div class="ledger-total">
-                  <span>Fixed Event Fee</span>
-                  <strong id="sum-final-fee">₹0</strong>
-                </div>
-                <p class="hint" style="margin:0.35rem 0 0 0;">Zero gateway fee via direct UPI. Bulk negotiated transfers verified directly by organizers.</p>
-              </div>
-
-              <div class="sum-coordinators" id="sum-coordinators-box" hidden>
-                <h4>Arena Coordinators</h4>
-                <ul id="sum-coordinators-list"></ul>
-              </div>
+            <div class="telemetry-footer">
+              <button type="button" id="add-calendar-btn" class="btn-inline">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                Add Dates (.ics)
+              </button>
+              <a href="/rules#venue" class="btn-inline">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                Campus Map
+              </a>
             </div>
           </aside>
+        </div>
+      </div>
+    </section>
 
-          <!-- KINETIC 4-STEP WIZARD -->
-          <div class="wizard-card">
-            <nav aria-label="Registration steps" class="wizard-nav">
-              <ol class="step-track">
-                <li id="step-ind-1" class="is-active" aria-current="step"><span class="step-num">01</span><span>Arena</span></li>
-                <li id="step-ind-2"><span class="step-num">02</span><span>Contact &amp; Team</span></li>
-                <li id="step-ind-3"><span class="step-num">03</span><span>Squad &amp; Leader</span></li>
-                <li id="step-ind-4"><span class="step-num">04</span><span>UPI &amp; Proof</span></li>
-              </ol>
-              <div class="wizard-progress-bar" aria-hidden="true">
-                <div class="wizard-progress-fill" id="wizard-progress-fill" style="transform:scaleX(0.25);"></div>
-              </div>
-            </nav>
+    <!-- PRIORITY ENQUIRY & CONTINGENT SUPPORT DESK (PROMOTED TO TOP) -->
+    <section class="section section-tight priority-enquiry-band" aria-label="Priority Enquiry & Bulk Delegation Help">
+      <div class="container priority-enquiry-shell">
+        <div>
+          <p class="section-kicker">Priority Student &amp; Contingent Support</p>
+          <h2 style="font-size:clamp(1.5rem,2.8vw,2.1rem);margin-block-end:0.45rem;">Questions, Contingent Bulk Deals &amp; Campus Enquiries</h2>
+          <p class="section-sub">
+            Planning a college delegation, bulk contingent discount, or accommodation request? Reach our organizing heads directly before paying.
+          </p>
+        </div>
 
-            <!-- FORM covering Steps 1, 2, 3 -->
-            <form id="registration-form" method="POST" action="#" novalidate aria-labelledby="wiz-title">
-              <div class="visually-hidden" aria-hidden="true">
-                <label for="website-trap">Leave blank</label>
-                <input type="text" id="website-trap" name="website_trap" tabindex="-1" autocomplete="off">
-              </div>
-
-              <!-- STEP 1: ARENA & ELIGIBILITY -->
-              <div id="wiz-step-1" class="wiz-pane">
-                <h3 id="wiz-title" class="wizard-heading" tabindex="-1">Step 1 · Choose Arena &amp; Student Category</h3>
-
-                <fieldset class="field-fieldset">
-                  <legend>Student Degree Category <span class="req" aria-hidden="true">*</span></legend>
-                  <span class="hint">Management arenas are exclusively for Postgraduate (PG) students. Extra-Curricular arenas welcome both UG &amp; PG.</span>
-                  <div class="radio-row">
-                    <label class="radio-card" for="deg-pg">
-                      <input type="radio" id="deg-pg" name="degree_level" value="PG" checked>
-                      <span><strong>Postgraduate (PG)</strong> · MBA / PGDM / Master's</span>
-                    </label>
-                    <label class="radio-card" for="deg-ug">
-                      <input type="radio" id="deg-ug" name="degree_level" value="UG">
-                      <span><strong>Undergraduate (UG)</strong> · BBA / B.Com / B.Sc / B.Tech</span>
-                    </label>
-                  </div>
-                </fieldset>
-
-                <div class="field">
-                  <label for="reg-event">Select One NAISSANCE 2027 Arena <span class="req" aria-hidden="true">*</span></label>
-                  <span id="hint-event" class="hint">One registration covers one arena. Submit a second form to enter another arena.</span>
-                  <select id="reg-event" name="event_id" required aria-describedby="hint-event" data-error="err-event">
-                    <option value="">-- Choose an arena --</option>
-                  </select>
-                  <div id="err-event" class="error-msg">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
-                    Please select an arena to participate in.
-                  </div>
-                </div>
-
-                <div class="quick-arena-picker" id="quick-arena-picker" aria-label="Quick arena selector"></div>
-
-                <div id="eligibility-warning" class="inline-alert inline-alert--warn" hidden role="status"></div>
-
-                <div class="wizard-actions wizard-actions--end">
-                  <button type="button" id="to-step-2-btn" class="btn btn-fire btn-lg">
-                    Next: Contact &amp; Team Name
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                  </button>
-                </div>
-              </div>
-
-              <!-- STEP 2: CONTACT & TEAM IDENTITY -->
-              <div id="wiz-step-2" class="wiz-pane" hidden>
-                <h3 id="wiz-title-2" class="wizard-heading" tabindex="-1">Step 2 · Team Identity &amp; Primary Contact</h3>
-
-                <div class="form-grid-2">
-                  <div class="field">
-                    <label for="reg-name">Your Full Name (Primary Contact) <span class="req" aria-hidden="true">*</span></label>
-                    <input type="text" id="reg-name" name="contact_name" autocomplete="name" enterkeyhint="next" required minlength="2" maxlength="100" data-error="err-name">
-                    <div id="err-name" class="error-msg">Enter your full name (at least 2 characters).</div>
-                  </div>
-
-                  <div class="field">
-                    <label for="reg-phone">Phone / WhatsApp Number <span class="req" aria-hidden="true">*</span></label>
-                    <span id="hint-phone" class="hint">10-digit mobile number (e.g., +91 9876543210)</span>
-                    <input type="tel" id="reg-phone" name="phone" inputmode="tel" autocomplete="tel" enterkeyhint="next" required pattern="[\+\d\s\-\(\)]{10,18}" aria-describedby="hint-phone" data-error="err-phone">
-                    <div id="err-phone" class="error-msg">Enter a valid 10–15 digit phone number.</div>
-                  </div>
-
-                  <div class="field">
-                    <label for="reg-email">Email Address <span class="req" aria-hidden="true">*</span></label>
-                    <span id="hint-email" class="hint">Confirmation mail &amp; Gate QR Pass will be sent here</span>
-                    <input type="email" id="reg-email" name="email" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" required aria-describedby="hint-email" data-error="err-email">
-                    <div id="err-email" class="error-msg">Enter a valid email address like name@college.edu.</div>
-                  </div>
-
-                  <div class="field">
-                    <label for="reg-college">College / Institution Name <span class="req" aria-hidden="true">*</span></label>
-                    <input type="text" id="reg-college" name="college_name" autocomplete="organization" enterkeyhint="next" required minlength="2" maxlength="140" data-error="err-college">
-                    <div id="err-college" class="error-msg">Enter your college or university name.</div>
-                  </div>
-                </div>
-
-                <div class="field">
-                  <label for="reg-team-name">Team Name <span class="req" aria-hidden="true">*</span></label>
-                  <span id="hint-team" class="hint">Auto-filled as Solo for individual arenas, or enter your squad's name</span>
-                  <input type="text" id="reg-team-name" name="team_name" enterkeyhint="next" required minlength="2" maxlength="80" aria-describedby="hint-team" data-error="err-team">
-                  <div id="err-team" class="error-msg">Enter a team name (at least 2 characters).</div>
-                </div>
-
-                <div class="wizard-actions wizard-actions--split">
-                  <button type="button" id="back-to-step-1-btn" class="btn btn-ghost">← Back to Arena</button>
-                  <button type="button" id="to-step-3-btn" class="btn btn-fire btn-lg">
-                    Next: Build Squad &amp; Pick Leader →
-                  </button>
-                </div>
-              </div>
-
-              <!-- STEP 3: DYNAMIC SQUAD & TEAM LEADER -->
-              <div id="wiz-step-3" class="wiz-pane" hidden>
-                <h3 id="wiz-title-3" class="wizard-heading" tabindex="-1">Step 3 · Squad Members &amp; Team Leader</h3>
-
-                <div class="roster-section">
-                  <div class="roster-header">
-                    <div>
-                      <h4>Configure Squad Roster</h4>
-                      <p class="hint" id="roster-rule-hint">Select how many members are coming and mark exactly one Team Leader.</p>
-                    </div>
-                    <div class="member-count-box">
-                      <label for="reg-member-count">Total Members Coming</label>
-                      <select id="reg-member-count" name="member_count" required></select>
-                    </div>
-                  </div>
-
-                  <div class="roster-sync-bar">
-                    <label class="checkbox-inline" for="sync-member-one">
-                      <input type="checkbox" id="sync-member-one" checked>
-                      <span>Member #1 is me (auto-sync with Primary Contact Name)</span>
-                    </label>
-                  </div>
-
-                  <div id="members-container" class="members-container" aria-live="polite"></div>
-                </div>
-
-                <div id="stage1-error-summary" class="inline-alert inline-alert--error" hidden role="alert"></div>
-
-                <div class="wizard-actions wizard-actions--split">
-                  <button type="button" id="back-to-step-2-btn" class="btn btn-ghost">← Back to Contact</button>
-                  <button type="submit" id="proceed-payment-btn" class="btn btn-fire btn-lg">
-                    Generate UPI Payment QR →
-                  </button>
-                </div>
-              </div>
-            </form>
-
-            <!-- STEP 4: OPTION 2 UPI QR & TRANSACTION PROOF -->
-            <form id="payment-proof-form" method="POST" action="#" hidden novalidate aria-labelledby="pay-form-heading">
-              <div class="stage2-top">
-                <div>
-                  <p class="section-kicker">Step 4 · Direct UPI Payment (₹0 Gateway Fee)</p>
-                  <h3 id="pay-form-heading" class="wizard-heading" tabindex="-1">Scan UPI QR &amp; Submit UTR Proof</h3>
-                </div>
-                <div class="ref-chip">
-                  <span>Reference ID</span>
-                  <strong id="pay-ref-id">NAIS-2027-0000</strong>
-                </div>
-              </div>
-
-              <div class="upi-stage-grid">
-                <div class="upi-qr-card">
-                  <div class="upi-amount-banner">
-                    <span>Fixed Event Fee</span>
-                    <strong id="pay-amount-display">₹0</strong>
-                  </div>
-                  <div class="qr-frame" id="upi-qr-wrapper">
-                    <img id="upi-qr-img" src="" alt="Scannable UPI Payment QR Code" width="250" height="250">
-                  </div>
-                  <p class="upi-payee-line">
-                    Pay to: <strong id="pay-payee-name">SDMIMD NAISSANCE 2027</strong><br>
-                    UPI ID: <code id="pay-upi-vpa">naissance2027@sdmimd</code>
-                    <button type="button" id="copy-upi-btn" class="btn-tiny">Copy</button>
-                  </p>
-                  <a id="upi-deep-link" href="#" class="btn btn-secondary btn-full">Open in UPI App (GPay / PhonePe / Paytm)</a>
-                  <p class="hint center-hint">Ref <strong id="pay-note-ref"></strong> is pre-attached. If you negotiated a bulk fee with our team, pay the agreed amount and note it beside.</p>
-                </div>
-
-                <div class="proof-inputs-col">
-                  <div class="field">
-                    <label for="pay-utr">UPI Transaction / UTR Reference ID <span class="req" aria-hidden="true">*</span></label>
-                    <span id="hint-utr" class="hint">12-digit UTR / UPI Ref No. shown in your GPay, PhonePe, or Paytm receipt</span>
-                    <input type="text" id="pay-utr" name="utr_number" required minlength="6" maxlength="32" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g., 432198765432" aria-describedby="hint-utr" data-error="err-utr">
-                    <div id="err-utr" class="error-msg">Enter a valid UPI Transaction / UTR ID (6–32 characters).</div>
-                  </div>
-
-                  <div class="field">
-                    <label for="pay-claimed-amt">Amount Transferred (₹) <span class="req" aria-hidden="true">*</span></label>
-                    <span id="hint-claimed" class="hint">Pre-filled with standard team fee; edit if you paid a negotiated / bulk amount</span>
-                    <input type="number" id="pay-claimed-amt" name="claimed_amount" min="0" step="1" required aria-describedby="hint-claimed">
-                  </div>
-
-                  <div class="bulk-toggle-box">
-                    <label class="checkbox-inline" for="pay-is-bulk">
-                      <input type="checkbox" id="pay-is-bulk" name="is_bulk_payment">
-                      <span><strong>Bulk / Negotiated Transfer</strong> (multiple teams paid in one transfer)</span>
-                    </label>
-                    <div id="bulk-note-wrap" class="field" hidden>
-                      <label for="pay-bulk-note">Coordinator / Bulk Transfer Note <span class="req" aria-hidden="true">*</span></label>
-                      <span class="hint">Example: "Spoke to Darshan · 5 teams combined transfer ₹1,750"</span>
-                      <input type="text" id="pay-bulk-note" name="bulk_note" maxlength="240" placeholder="Coordinator name &amp; total teams covered">
-                    </div>
-                  </div>
-
-                  <div class="field">
-                    <label for="pay-screenshot">Payment Screenshot <span class="optional-tag">(Optional, max 2 MB)</span></label>
-                    <input type="file" id="pay-screenshot" accept="image/png,image/jpeg,image/webp">
-                    <div id="screenshot-preview-wrap" class="shot-preview" hidden>
-                      <img id="screenshot-preview-img" src="" alt="Uploaded payment screenshot preview" width="84" height="84">
-                      <button type="button" id="clear-shot-btn" class="btn-tiny">Remove</button>
-                    </div>
-                  </div>
-
-                  <div id="stage2-error-summary" class="inline-alert inline-alert--error" hidden role="alert"></div>
-
-                  <div class="wizard-actions wizard-actions--split">
-                    <button type="button" id="back-to-stage1-btn" class="btn btn-ghost">← Edit Squad</button>
-                    <button type="submit" id="submit-proof-btn" class="btn btn-fire btn-lg">Submit Payment Proof →</button>
-                  </div>
-                </div>
-              </div>
-            </form>
-
-            <!-- SUBMISSION CONFIRMATION -->
-            <div id="stage3-confirmation" class="stage3-box" hidden tabindex="-1">
-              <div class="stage3-seal" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-              </div>
-              <h3>Registration Submitted — Verification Pending</h3>
-              <p class="stage3-lead">
-                Your registration for <strong id="conf-event-name"></strong> (<strong id="conf-team-name"></strong>) is logged with UTR <code id="conf-utr"></code>.
-              </p>
-
-              <div class="conf-ref-banner">
-                <span>Save Your Reference ID</span>
-                <strong id="conf-ref-id">NAIS-2027-0000</strong>
-              </div>
-
-              <ol class="mini-timeline">
-                <li class="is-done"><strong>1. Team &amp; Payment Proof Saved</strong> — Synced cleanly to fest records.</li>
-                <li class="is-waiting"><strong>2. Finance Verification</strong> — Organizers verify your UTR against the fest UPI statement.</li>
-                <li><strong>3. Entry QR Pass &amp; Email</strong> — Automatically emailed &amp; unlocked in the Pass Tracker below.</li>
-              </ol>
-
-              <div class="wizard-actions">
-                <button type="button" id="track-this-reg-btn" class="btn btn-fire">Check Live Status &amp; Pass →</button>
-                <button type="button" id="register-another-btn" class="btn btn-secondary">Register Another Arena</button>
-              </div>
+        <div class="enquiry-cards-grid">
+          <div class="enquiry-person-card">
+            <span>General Queries &amp; Contingent Desk</span>
+            <strong>Darshan A S</strong>
+            <div class="enquiry-actions">
+              <a href="tel:+917795054898" class="btn-tiny">Call +91 77950 54898</a>
+              <a href="https://wa.me/917795054898" target="_blank" rel="noopener noreferrer" class="btn-tiny">WhatsApp</a>
+            </div>
+          </div>
+          <div class="enquiry-person-card">
+            <span>General Queries &amp; Contingent Desk</span>
+            <strong>Kavana S</strong>
+            <div class="enquiry-actions">
+              <a href="tel:+919731153170" class="btn-tiny">Call +91 97311 53170</a>
+              <a href="https://wa.me/919731153170" target="_blank" rel="noopener noreferrer" class="btn-tiny">WhatsApp</a>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- PASS TRACKER & OFFICIAL COLLEGE ENTRY PASS -->
-    <section id="track" class="section section-track">
-      <div class="container">
-        <div class="track-shell">
-          <div class="track-header">
-            <p class="section-kicker">Instant Status &amp; Official Gate QR</p>
-            <h2>Track Your Registration &amp; Print Entry Pass</h2>
-            <p>Enter your Reference ID and registered Email or Phone to view verification status or print your Official NAISSANCE 2027 College Entry QR Pass.</p>
-          </div>
-
-          <form id="track-form" class="track-form" novalidate>
-            <div class="field">
-              <label for="track-ref">Reference ID</label>
-              <input type="text" id="track-ref" placeholder="NAIS-2027-1234" required autocorrect="off" autocapitalize="characters">
-            </div>
-            <div class="field">
-              <label for="track-contact">Registered Email or Phone</label>
-              <input type="text" id="track-contact" placeholder="you@college.edu or 9876543210" required>
-            </div>
-            <button type="submit" id="track-submit-btn" class="btn btn-fire">Check Status</button>
-          </form>
-
-          <div id="track-error" class="inline-alert inline-alert--error" hidden role="alert"></div>
-          <div id="track-result" class="track-result" aria-live="polite"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- RULES & REGULATIONS -->
-    <section id="rules" class="section section-rules">
+    <!-- REGISTRATION PATHWAYS: PG · UG · CONTINGENT -->
+    <section class="section">
       <div class="container">
         <div class="section-head js-reveal">
-          <p class="section-kicker">Official Guidelines</p>
-          <h2>Rules, Eligibility &amp; Amenities</h2>
+          <p class="section-kicker">Direct Entry · Zero Gateway Fee</p>
+          <h2>Choose Your Registration Path</h2>
+          <p class="section-sub">
+            Register an individual team (PG or UG) or enroll your entire college delegation in one streamlined <strong>Contingent Bulk Order</strong>.
+          </p>
         </div>
 
-        <div class="rules-grid">
-          <details name="naissance-rules" open>
-            <summary>Eligibility &amp; Schedule Rules</summary>
-            <div class="details-body">
-              <ul>
-                <li>Participation in <strong>Management Events</strong> is open exclusively to <strong>Postgraduate (PG)</strong> students.</li>
-                <li>Participation in <strong>Extra-Curricular Events</strong> (Elevate, Resonance, Parallax, Mind Spark) is open to both <strong>Undergraduate (UG) and Postgraduate (PG)</strong> students.</li>
-                <li>All Extra-Curricular Events will be conducted on <strong>Day 1 (5th February 2027)</strong>.</li>
-              </ul>
+        <div class="pathways-grid">
+          <article class="pathway-card">
+            <div>
+              <span class="badge badge--mgmt">Management &amp; Extra-Curricular</span>
+              <h3>Postgraduate (PG)</h3>
+              <p>MBA / PGDM / Master's students competing across all 8 Management Flagships (IGNIS, Beyond Paradigm, Aureon &amp; more) plus Day 1 Cultural arenas.</p>
             </div>
-          </details>
+            <a href="/register?mode=PG" class="btn btn-secondary">Register as PG Team →</a>
+          </article>
 
-          <details name="naissance-rules">
-            <summary>Registration &amp; Fee Policy</summary>
-            <div class="details-body">
-              <ul>
-                <li>The last date for registration is <strong>5th February 2027</strong>.</li>
-                <li>There is <strong>no restriction</strong> on the number of teams a college may register for any event.</li>
-                <li>Fees are fixed per team per event; <strong>no refund</strong> will be provided once registration is completed.</li>
-              </ul>
+          <article class="pathway-card">
+            <div>
+              <span class="badge badge--extra">Day 1 Showcase · 5 Feb 2027</span>
+              <h3>Undergraduate (UG)</h3>
+              <p>BBA / B.Com / B.Sc / B.Tech teams competing on Day 1 across Elevate (Group Dance), Resonance (Singing), Parallax (Photography), and Mind Spark (Chess).</p>
             </div>
-          </details>
+            <a href="/register?mode=UG" class="btn btn-secondary">Register as UG Team →</a>
+          </article>
 
-          <details name="naissance-rules">
-            <summary>Reporting, Dress Code &amp; Campus Conduct</summary>
-            <div class="details-body">
-              <ul>
-                <li>All participants must report to SDMIMD by <strong>8:30 AM</strong> on event days; failure to report on time results in disqualification.</li>
-                <li>Participants must carry <strong>valid college ID cards</strong> at all times and wear <strong>formal business attire</strong> throughout the fest.</li>
-                <li>Malpractice or possession/use of contraband substances, alcohol, cigarettes, lighters, or similar items is strictly forbidden on campus.</li>
-                <li>Judges' decisions are final and binding; concerns must be addressed solely to the Organizing Committee.</li>
-              </ul>
+          <article class="pathway-card pathway-card--featured">
+            <div>
+              <span class="badge badge--fee">College Delegation · Bulk Order</span>
+              <h3>Contingent Registration</h3>
+              <p>Select multiple events &amp; team counts at once, see your auto-calculated rupee total, negotiate a package with organizers, and upload payment proof.</p>
             </div>
-          </details>
-
-          <details name="naissance-rules">
-            <summary>Laptops, Meals, Certificates &amp; Accommodation</summary>
-            <div class="details-body">
-              <ul>
-                <li>Bring your own <strong>laptops, chargers, USB drives</strong>, and necessary materials (except participants competing exclusively in Extra-Curricular Events).</li>
-                <li><strong>Participation certificates</strong> will be awarded to all participants.</li>
-                <li><strong>Breakfast, lunch, and food coupons</strong> are provided on both days of the fest.</li>
-                <li>Comfortable <strong>off-campus accommodation</strong> is available for all NAISSANCE participants.</li>
-              </ul>
-            </div>
-          </details>
+            <a href="/register?mode=CONTINGENT" class="btn btn-fire">Start Contingent Bulk Order →</a>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- VENUE & CONTACTS -->
-    <section id="venue" class="section section-venue">
-      <div class="container venue-grid">
-        <div class="venue-copy">
-          <p class="section-kicker">Venue &amp; Organizing Committee</p>
-          <h2>SDMIMD Campus, Mysuru</h2>
-          <p>
-            Shri Dharmasthala Manjunatheshwara Institute for Management Development (SDMIMD), No. 1, Chamundi Hill Road, Siddarthanagar Post, Mysuru – 570011, Karnataka, India.
-          </p>
-
-          <div class="general-contacts">
-            <div class="contact-card">
-              <span>General Queries &amp; Bulk Delegations</span>
-              <strong>Darshan A S</strong>
-              <a href="tel:+917795054898">+91 77950 54898</a>
-            </div>
-            <div class="contact-card">
-              <span>General Queries &amp; Bulk Delegations</span>
-              <strong>Kavana S</strong>
-              <a href="tel:+919731153170">+91 97311 53170</a>
-            </div>
-          </div>
-
-          <div class="venue-actions">
-            <a class="btn btn-fire" href="https://maps.google.com/?q=SDMIMD,+No.+1,+Chamundi+Hill+Road,+Siddarthanagar+Post,+Mysuru+570011" target="_blank" rel="noopener noreferrer">Open Google Maps Directions</a>
-            <a class="btn btn-secondary" href="admin.html">Organizer Admin Desk</a>
-          </div>
+    <!-- DEDICATED SUBPAGES DIRECTORY (UNCROWDED NAVIGATION) -->
+    <section class="section" style="background:color-mix(in oklab, var(--bg-page), var(--bg-elevated) 55%);border-block-start:1px solid var(--border-soft);">
+      <div class="container">
+        <div class="section-head js-reveal">
+          <p class="section-kicker">Explore NAISSANCE 2027</p>
+          <h2>Everything Organized Clearly Across Subpages</h2>
         </div>
 
-        <div class="venue-qr-card">
-          <h3>Scan for Location</h3>
-          <img id="venue-qr-img" src="" alt="QR code to SDMIMD Mysuru Google Maps location" width="200" height="200">
-          <p class="hint">Chamundi Hill Road · Mysuru 570011</p>
+        <div class="subpages-grid">
+          <a href="/theme" class="subpage-card">
+            <div>
+              <p class="section-kicker">Theme &amp; Host</p>
+              <h3>IGNITE: Beyond Business &amp; SDMIMD Mysuru</h3>
+              <p>Experience the 3D Phoenix story, explore what IGNITE: Beyond Business stands for, and tour our host institution campus in Mysuru.</p>
+            </div>
+            <strong style="color:var(--accent);">Open Theme &amp; Campus →</strong>
+          </a>
+
+          <a href="/arenas" class="subpage-card">
+            <div>
+              <p class="section-kicker">12 Competitions</p>
+              <h3>Explore All 12 Arenas</h3>
+              <p>Each arena features its own unique animated theme scene. Click any card to view its full brief, prizes, and event coordinator contacts.</p>
+            </div>
+            <strong style="color:var(--accent);">Browse 12 Arenas →</strong>
+          </a>
+
+          <a href="/rules" class="subpage-card">
+            <div>
+              <p class="section-kicker">Guidelines &amp; Venue</p>
+              <h3>Rules, Accommodation &amp; Map</h3>
+              <p>Review eligibility, dress code, complimentary meals &amp; off-campus stay, reporting at 8:30 AM, and campus directions.</p>
+            </div>
+            <strong style="color:var(--accent);">Read Rules &amp; Directions →</strong>
+          </a>
         </div>
       </div>
     </section>
@@ -728,61 +303,13 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <p><strong>NAISSANCE 2027 — IGNITE: Beyond Business</strong> · SDM Institute for Management Development (SDMIMD), Mysuru</p>
-      <p class="footer-meta">5th – 6th February 2027 · Reporting 8:30 AM · <a href="admin.html">Organizer Command Desk</a></p>
+      <p class="footer-meta">5th – 6th February 2027 · Reporting 8:30 AM · <a href="/track">Check Registration Status</a></p>
     </div>
   </footer>
 
-  <!-- NATIVE ACCESSIBLE MODAL DIALOG FOR ARENA DETAILS -->
-  <dialog id="event-dialog" closedby="any" aria-labelledby="dlg-title">
-    <div class="dialog-shell">
-      <div class="dialog-art-header">
-        <img id="dlg-banner-img" src="assets/arena-management.jpg" alt="" width="1920" height="1080" class="dialog-art-bg">
-        <div class="dialog-art-scrim"></div>
-        <div class="dialog-top">
-          <div>
-            <span class="dialog-badge" id="dlg-badge">Management Event</span>
-            <h1 id="dlg-title">Event Title</h1>
-            <p id="dlg-tagline" class="dlg-tagline"></p>
-          </div>
-          <form method="dialog">
-            <button type="submit" value="close" class="dialog-close" aria-label="Close event details">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-            </button>
-          </form>
-        </div>
-      </div>
-
-      <div class="dialog-body">
-        <p id="dlg-description" class="dlg-desc"></p>
-
-        <div class="dlg-meta-grid">
-          <div class="dlg-meta-box"><span>Team Size</span><strong id="dlg-team-size">—</strong></div>
-          <div class="dlg-meta-box"><span>Fixed Team Fee</span><strong id="dlg-fee">—</strong></div>
-          <div class="dlg-meta-box"><span>Eligibility</span><strong id="dlg-eligibility">—</strong></div>
-          <div class="dlg-meta-box"><span>Schedule</span><strong id="dlg-day">—</strong></div>
-        </div>
-
-        <div class="dlg-podium" id="dlg-podium"></div>
-
-        <p id="dlg-notes" class="dlg-notes"></p>
-
-        <div class="dlg-coords">
-          <h2>Arena Coordinators</h2>
-          <ul id="dlg-coords-list"></ul>
-        </div>
-      </div>
-
-      <div class="dialog-footer">
-        <form method="dialog">
-          <button type="submit" value="cancel" class="btn btn-ghost">Close</button>
-        </form>
-        <button type="button" id="dlg-register-btn" class="btn btn-fire">Register in This Arena →</button>
-      </div>
-    </div>
-  </dialog>
-
   <script src="vendor/gsap/gsap.min.js" defer></script>
   <script src="vendor/gsap/ScrollTrigger.min.js" defer></script>
+  <script src="phoenix-3d.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

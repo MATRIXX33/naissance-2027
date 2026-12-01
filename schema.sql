@@ -52,6 +52,8 @@ CREATE TABLE IF NOT EXISTS registrations (
   checked_in INTEGER NOT NULL DEFAULT 0,
   checked_in_at TEXT,
   admin_note TEXT NOT NULL DEFAULT '',
+  registration_type TEXT NOT NULL DEFAULT 'TEAM',
+  contingent_events_json TEXT NOT NULL DEFAULT '[]',
   approved_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL

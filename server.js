@@ -126,7 +126,16 @@ function getRegistrationWithMembers(db, regRow) {
   const members = db
     .prepare('SELECT id, member_order, name, college_year, is_leader FROM team_members WHERE registration_id = ? ORDER BY member_order ASC')
     .all(regRow.id);
-  return { ...regRow, members };
+  let contingentEvents = [];
+  try {
+    contingentEvents = JSON.parse(regRow.contingent_events_json || '[]');
+  } catch {}
+  return {
+    ...regRow,
+    registration_type: regRow.registration_type || 'TEAM',
+    contingent_events: contingentEvents,
+    members,
+  };
 }
 
 export function createAppServer(options = {}) {
@@ -202,6 +211,142 @@ export function createAppServer(options = {}) {
         };
         const venueQrDataUrl = await generateQrDataUrl(settings.venue_maps_url, '#140c08', '#ffffff');
         return sendJson(res, 200, { ok: true, settings, events, stats, venueQrDataUrl });
+      }
+
+      if (pathname === '/api/public/upi-qr' && req.method === 'GET') {
+        const settings = getSettingsMap(db);
+        const amount = Math.max(0, Math.round(Number(reqUrl.searchParams.get('amount') || 0)));
+        const note = String(reqUrl.searchParams.get('ref') || 'NAISSANCE 2027').trim().slice(0, 60);
+        const upiUri = buildUpiUri({
+          vpa: settings.upi_vpa,
+          payeeName: settings.upi_payee_name,
+          amount,
+          note,
+        });
+        const upiQrDataUrl = await generateQrDataUrl(upiUri, '#140c08', '#ffffff');
+        return sendJson(res, 200, { ok: true, amount, upi_uri: upiUri, upi_qr_data_url: upiQrDataUrl });
+      }
+
+      if (pathname === '/api/registrations/contingent/initiate' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        if (body.website_trap) return sendJson(res, 400, { ok: false, error: 'Invalid submission.' });
+
+        const contactName = String(body.contact_name || '').trim();
+        const phone = String(body.phone || '').trim();
+        const email = String(body.email || '').trim().toLowerCase();
+        const collegeName = String(body.college_name || '').trim();
+        const degreeLevel = String(body.degree_level || 'MIXED').trim().toUpperCase();
+        const teamName = String(body.team_name || '').trim() || `${collegeName} Contingent`;
+        const delegationNotes = String(body.delegation_notes || '').trim().slice(0, 500);
+        const selectedRaw = Array.isArray(body.selected_events) ? body.selected_events : [];
+
+        if (contactName.length < 2) return sendJson(res, 400, { ok: false, error: 'Contingent Head full name is required.' });
+        if (!isValidPhone(phone)) return sendJson(res, 400, { ok: false, error: 'Please enter a valid 10–15 digit phone number.' });
+        if (!isValidEmail(email)) return sendJson(res, 400, { ok: false, error: 'Please enter a valid email address.' });
+        if (collegeName.length < 2) return sendJson(res, 400, { ok: false, error: 'College / institution name is required.' });
+        if (!['PG', 'UG', 'MIXED'].includes(degreeLevel)) {
+          return sendJson(res, 400, { ok: false, error: 'Invalid contingent category.' });
+        }
+        if (selectedRaw.length === 0) {
+          return sendJson(res, 400, { ok: false, error: 'Please select at least one event for your contingent.' });
+        }
+
+        const resolvedItems = [];
+        let standardTotal = 0;
+        let totalTeams = 0;
+
+        for (const item of selectedRaw) {
+          const evId = String(item?.event_id || '').trim();
+          const teamCount = Math.max(1, Math.min(20, Number.parseInt(item?.team_count, 10) || 1));
+          const evRow = db.prepare('SELECT * FROM events WHERE id = ?').get(evId);
+          if (!evRow) return sendJson(res, 404, { ok: false, error: `Unknown arena "${evId}".` });
+          const ev = formatEventRow(evRow, db);
+          if (!ev.is_open) return sendJson(res, 400, { ok: false, error: `Registrations for ${ev.name} are closed.` });
+          if (ev.slots_remaining < teamCount) {
+            return sendJson(res, 400, { ok: false, error: `Only ${ev.slots_remaining} slot(s) remaining in ${ev.name}.` });
+          }
+          if (degreeLevel === 'UG' && ev.eligibility === 'PG') {
+            return sendJson(res, 400, {
+              ok: false,
+              error: `${ev.name} is PG-only. Switch Contingent Type to "PG" or "Mixed (UG & PG)".`,
+            });
+          }
+          const subtotal = ev.team_fee * teamCount;
+          standardTotal += subtotal;
+          totalTeams += teamCount;
+          resolvedItems.push({
+            event_id: ev.id,
+            event_name: ev.name,
+            subtitle: ev.subtitle,
+            team_fee: ev.team_fee,
+            team_count: teamCount,
+            subtotal,
+          });
+        }
+
+        const summaryName = `CONTINGENT (${resolvedItems.length} Arena${resolvedItems.length > 1 ? 's' : ''} · ${totalTeams} Team${totalTeams > 1 ? 's' : ''}): ${resolvedItems
+          .map((x) => `${x.event_name} ×${x.team_count}`)
+          .join(', ')}`.slice(0, 220);
+
+        const refId = generateUniqueRefId(db);
+        const now = new Date().toISOString();
+        const info = db
+          .prepare(
+            `INSERT INTO registrations (
+              ref_id, event_id, event_name, team_name, contact_name, phone, email,
+              college_name, degree_level, member_count, standard_fee, expected_amount,
+              is_bulk_payment, bulk_note, registration_type, contingent_events_json,
+              payment_status, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 'CONTINGENT', ?, 'DRAFT', ?, ?)`,
+          )
+          .run(
+            refId,
+            resolvedItems[0].event_id,
+            summaryName,
+            teamName,
+            contactName,
+            phone,
+            email,
+            collegeName,
+            degreeLevel,
+            totalTeams,
+            standardTotal,
+            standardTotal,
+            delegationNotes,
+            JSON.stringify(resolvedItems),
+            now,
+            now,
+          );
+
+        const regId = info.lastInsertRowid;
+        db.prepare(
+          'INSERT INTO team_members (registration_id, member_order, name, college_year, is_leader) VALUES (?, 1, ?, ?, 1)',
+        ).run(regId, contactName, `${degreeLevel} Contingent Head (${totalTeams} teams)`);
+
+        const settings = getSettingsMap(db);
+        const upiUri = buildUpiUri({
+          vpa: settings.upi_vpa,
+          payeeName: settings.upi_payee_name,
+          amount: standardTotal,
+          note: refId,
+        });
+        const upiQrDataUrl = standardTotal > 0 ? await generateQrDataUrl(upiUri, '#140c08', '#ffffff') : null;
+
+        return sendJson(res, 201, {
+          ok: true,
+          registration_type: 'CONTINGENT',
+          ref_id: refId,
+          event_name: summaryName,
+          team_name: teamName,
+          selected_events: resolvedItems,
+          total_teams: totalTeams,
+          standard_fee: standardTotal,
+          expected_amount: standardTotal,
+          upi_vpa: settings.upi_vpa,
+          upi_payee_name: settings.upi_payee_name,
+          upi_uri: upiUri,
+          upi_qr_data_url: upiQrDataUrl,
+        });
       }
 
       if (pathname === '/api/registrations/initiate' && req.method === 'POST') {
@@ -864,7 +1009,12 @@ export function createAppServer(options = {}) {
 
       /* ---------------- STATIC FILE SERVING ---------------- */
       let relPath = pathname === '/' ? '/index.html' : pathname;
-      if (relPath === '/admin') relPath = '/admin.html';
+      if (!path.extname(relPath)) {
+        const htmlCandidate = path.resolve(publicDir, '.' + relPath + '.html');
+        if (fs.existsSync(htmlCandidate) && fs.statSync(htmlCandidate).isFile()) {
+          relPath = relPath + '.html';
+        }
+      }
       const resolved = path.resolve(publicDir, '.' + relPath);
       if (!resolved.startsWith(path.resolve(publicDir))) {
         res.writeHead(403);

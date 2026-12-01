@@ -246,6 +246,94 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
     assert.equal(dash.kpis.paid_count, 1);
     assert.equal(dash.kpis.verified_revenue, 750);
     assert.equal(dash.outbox.length, 1);
+
+    // 13. Subpage clean URLs work seamlessly and public header has no Admin/pause links
+    for (const p of ['/', '/theme', '/arenas', '/register', '/rules', '/track']) {
+      const pageResp = await fetch(`${baseUrl}${p}`);
+      assert.equal(pageResp.status, 200, `Expected 200 on ${p}`);
+      const html = await pageResp.text();
+      assert.ok(!html.includes('motion-toggle'), `Pause button should be removed on ${p}`);
+      assert.ok(!html.includes('admin.html'), `Public page ${p} must not expose Admin link`);
+    }
+
+    // 14. Contingent Bulk Order initiation, dynamic negotiated UPI QR, submission & verification
+    const contUgFail = await fetch(`${baseUrl}/api/registrations/contingent/initiate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contact_name: 'Nikhil Rao',
+        phone: '9880011223',
+        email: 'nikhil@college.edu',
+        college_name: 'Mysuru UG College',
+        degree_level: 'UG',
+        selected_events: [{ event_id: 'ignis', team_count: 1 }],
+      }),
+    });
+    assert.equal(contUgFail.status, 400);
+
+    const contInit = await (
+      await fetch(`${baseUrl}/api/registrations/contingent/initiate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contact_name: 'Nikhil Rao',
+          phone: '9880011223',
+          email: 'nikhil@college.edu',
+          college_name: 'St. Aloysius College',
+          team_name: 'Aloysius Contingent',
+          degree_level: 'MIXED',
+          delegation_notes: '1 ignis team + 2 aureon teams',
+          selected_events: [
+            { event_id: 'ignis', team_count: 1 },
+            { event_id: 'aureon', team_count: 2 },
+          ],
+        }),
+      })
+    ).json();
+    assert.equal(contInit.ok, true);
+    assert.equal(contInit.registration_type, 'CONTINGENT');
+    assert.equal(contInit.standard_fee, 400 + 600 * 2); // ₹1600
+    assert.equal(contInit.total_teams, 3);
+
+    const dynQr = await (
+      await fetch(`${baseUrl}/api/public/upi-qr?amount=1350&ref=${encodeURIComponent(contInit.ref_id)}`)
+    ).json();
+    assert.equal(dynQr.ok, true);
+    assert.ok(dynQr.upi_uri.includes('am=1350.00'));
+    assert.ok(dynQr.upi_qr_data_url.startsWith('data:image/png;base64,'));
+
+    const contProof = await (
+      await fetch(`${baseUrl}/api/registrations/submit-payment`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ref_id: contInit.ref_id,
+          utr_number: 'CONT99887766',
+          claimed_amount: 1350,
+          is_bulk_payment: true,
+          bulk_note: 'Spoke to Darshan — contingent deal 1350',
+        }),
+      })
+    ).json();
+    assert.equal(contProof.ok, true);
+
+    const contApprove = await (
+      await fetch(`${baseUrl}/api/admin/registrations/${contInit.ref_id}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: JSON.stringify({}),
+      })
+    ).json();
+    assert.equal(contApprove.ok, true);
+    assert.equal(contApprove.registration.payment_status, 'PAID');
+    assert.equal(contApprove.registration.claimed_amount, 1350);
+
+    // Check slot reduction on both ignis (1) and aureon (2)
+    const bootAfter = await (await fetch(`${baseUrl}/api/public/bootstrap`)).json();
+    const ignisAfter = bootAfter.events.find((x) => x.id === 'ignis');
+    const aureonAfter = bootAfter.events.find((x) => x.id === 'aureon');
+    assert.equal(ignisAfter.registered_count, 1);
+    assert.equal(aureonAfter.registered_count, 2);
   } finally {
     await cleanup();
   }

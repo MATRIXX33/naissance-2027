@@ -124,19 +124,42 @@ async function getSettingsMap(db) {
 
 async function formatEventRow(db, row) {
   const active = await db
-    .prepare(`SELECT COUNT(*) AS cnt FROM registrations WHERE event_id = ? AND payment_status IN ('PENDING_VERIFICATION', 'PAID')`)
+    .prepare(
+      `SELECT COUNT(*) AS cnt FROM registrations WHERE event_id = ? AND registration_type != 'CONTINGENT' AND payment_status IN ('PENDING_VERIFICATION', 'PAID')`,
+    )
     .bind(row.id)
     .first();
   const paid = await db
-    .prepare(`SELECT COUNT(*) AS cnt FROM registrations WHERE event_id = ? AND payment_status = 'PAID'`)
+    .prepare(
+      `SELECT COUNT(*) AS cnt FROM registrations WHERE event_id = ? AND registration_type != 'CONTINGENT' AND payment_status = 'PAID'`,
+    )
     .bind(row.id)
     .first();
-  const regCount = active?.cnt || 0;
+  let regCount = active?.cnt || 0;
+  let paidCount = paid?.cnt || 0;
+
+  const { results: contingentRows } = await db
+    .prepare(
+      `SELECT payment_status, contingent_events_json FROM registrations WHERE registration_type = 'CONTINGENT' AND payment_status IN ('PENDING_VERIFICATION', 'PAID')`,
+    )
+    .all();
+  for (const cr of contingentRows || []) {
+    try {
+      const items = JSON.parse(cr.contingent_events_json || '[]');
+      const hit = items.find((x) => x.event_id === row.id);
+      if (hit) {
+        const cnt = Math.max(1, Number(hit.team_count) || 1);
+        regCount += cnt;
+        if (cr.payment_status === 'PAID') paidCount += cnt;
+      }
+    } catch {}
+  }
+
   return {
     ...row,
     coordinators: JSON.parse(row.coordinators_json || '[]'),
     registered_count: regCount,
-    paid_count: paid?.cnt || 0,
+    paid_count: paidCount,
     slots_remaining: Math.max(0, row.max_slots - regCount),
     total_prize_pool: row.prize_winner + row.prize_runner + row.prize_second_runner + row.prize_third_runner,
   };
@@ -148,7 +171,16 @@ async function getRegWithMembers(db, reg) {
     .prepare('SELECT id, member_order, name, college_year, is_leader FROM team_members WHERE registration_id = ? ORDER BY member_order ASC')
     .bind(reg.id)
     .all();
-  return { ...reg, members: results || [] };
+  let contingentEvents = [];
+  try {
+    contingentEvents = JSON.parse(reg.contingent_events_json || '[]');
+  } catch {}
+  return {
+    ...reg,
+    registration_type: reg.registration_type || 'TEAM',
+    contingent_events: contingentEvents,
+    members: results || [],
+  };
 }
 
 function buildConfirmationHtml({ registration, members, settings }) {
@@ -164,7 +196,7 @@ function buildConfirmationHtml({ registration, members, settings }) {
   return `<div style="background:#0a0709;padding:24px;font-family:Arial,sans-serif;color:#f7f1e8;">
     <div style="max-width:600px;margin:0 auto;background:#140e11;border:1px solid #442b1c;border-top:4px solid #ffb606;border-radius:14px;padding:24px;">
       <p style="color:#ffb606;font-size:12px;text-transform:uppercase;letter-spacing:0.12em;">SDMIMD Mysuru · Official Entry Pass</p>
-      <h1 style="margin:4px 0 12px;color:#ffffff;">NAISSANCE 2027 — IGNITE</h1>
+      <h1 style="margin:4px 0 12px;color:#ffffff;">NAISSANCE 2027 — IGNITE: Beyond Business</h1>
       <p>Dear <strong>${escapeHtml(registration.contact_name)}</strong>, your registration for <strong>${escapeHtml(registration.event_name)}</strong> is <strong>CONFIRMED</strong>.</p>
       <div style="background:#1c1317;border:1px solid #493022;border-radius:10px;padding:16px;text-align:center;margin:16px 0;">
         <div style="color:#ffb606;font-size:12px;">PASS REFERENCE ID</div>
@@ -224,6 +256,140 @@ export default {
         },
         venueQrDataUrl,
       });
+    }
+
+    if (pathname === '/api/public/upi-qr' && request.method === 'GET') {
+      const settings = await getSettingsMap(db);
+      const amount = Math.max(0, Math.round(Number(url.searchParams.get('amount') || 0)));
+      const note = String(url.searchParams.get('ref') || 'NAISSANCE 2027').trim().slice(0, 60);
+      const upiUri = buildUpiUri({
+        vpa: settings.upi_vpa,
+        payeeName: settings.upi_payee_name,
+        amount,
+        note,
+      });
+      const upiQrDataUrl = await generateQrDataUrl(upiUri);
+      return json({ ok: true, amount, upi_uri: upiUri, upi_qr_data_url: upiQrDataUrl });
+    }
+
+    if (pathname === '/api/registrations/contingent/initiate' && request.method === 'POST') {
+      const body = await request.json();
+      if (body.website_trap) return json({ ok: false, error: 'Invalid submission.' }, 400);
+
+      const contactName = String(body.contact_name || '').trim();
+      const phone = String(body.phone || '').trim();
+      const email = String(body.email || '').trim().toLowerCase();
+      const collegeName = String(body.college_name || '').trim();
+      const degreeLevel = String(body.degree_level || 'MIXED').trim().toUpperCase();
+      const teamName = String(body.team_name || '').trim() || `${collegeName} Contingent`;
+      const delegationNotes = String(body.delegation_notes || '').trim().slice(0, 500);
+      const selectedRaw = Array.isArray(body.selected_events) ? body.selected_events : [];
+
+      if (contactName.length < 2) return json({ ok: false, error: 'Contingent Head full name required.' }, 400);
+      if (phone.replace(/\D/g, '').length < 10) return json({ ok: false, error: 'Valid phone number required.' }, 400);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ ok: false, error: 'Valid email required.' }, 400);
+      if (collegeName.length < 2) return json({ ok: false, error: 'College name required.' }, 400);
+      if (!['PG', 'UG', 'MIXED'].includes(degreeLevel)) return json({ ok: false, error: 'Choose PG, UG, or MIXED contingent.' }, 400);
+      if (selectedRaw.length === 0) return json({ ok: false, error: 'Select at least one arena for your contingent.' }, 400);
+
+      const resolvedItems = [];
+      let standardTotal = 0;
+      let totalTeams = 0;
+
+      for (const item of selectedRaw) {
+        const evId = String(item?.event_id || '').trim();
+        const teamCount = Math.max(1, Math.min(20, Number.parseInt(item?.team_count, 10) || 1));
+        const evRow = await db.prepare('SELECT * FROM events WHERE id = ?').bind(evId).first();
+        if (!evRow) return json({ ok: false, error: `Invalid arena "${evId}".` }, 404);
+        const ev = await formatEventRow(db, evRow);
+        if (!ev.is_open) return json({ ok: false, error: `Registrations for ${ev.name} are closed.` }, 400);
+        if (ev.slots_remaining < teamCount) {
+          return json({ ok: false, error: `Only ${ev.slots_remaining} slot(s) remaining in ${ev.name}.` }, 400);
+        }
+        if (degreeLevel === 'UG' && ev.eligibility === 'PG') {
+          return json({ ok: false, error: `${ev.name} is PG-only. Switch Contingent Type to PG or Mixed.` }, 400);
+        }
+        const subtotal = ev.team_fee * teamCount;
+        standardTotal += subtotal;
+        totalTeams += teamCount;
+        resolvedItems.push({
+          event_id: ev.id,
+          event_name: ev.name,
+          subtitle: ev.subtitle,
+          team_fee: ev.team_fee,
+          team_count: teamCount,
+          subtotal,
+        });
+      }
+
+      const summaryName = `CONTINGENT (${resolvedItems.length} Arena${resolvedItems.length > 1 ? 's' : ''} · ${totalTeams} Team${totalTeams > 1 ? 's' : ''}): ${resolvedItems
+        .map((x) => `${x.event_name} ×${x.team_count}`)
+        .join(', ')}`.slice(0, 220);
+
+      const refId = `NAIS-2027-${Math.floor(1000 + Math.random() * 9000)}`;
+      const now = new Date().toISOString();
+      const inserted = await db
+        .prepare(
+          `INSERT INTO registrations (
+            ref_id, event_id, event_name, team_name, contact_name, phone, email,
+            college_name, degree_level, member_count, standard_fee, expected_amount,
+            is_bulk_payment, bulk_note, registration_type, contingent_events_json,
+            payment_status, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 'CONTINGENT', ?, 'DRAFT', ?, ?)`,
+        )
+        .bind(
+          refId,
+          resolvedItems[0].event_id,
+          summaryName,
+          teamName,
+          contactName,
+          phone,
+          email,
+          collegeName,
+          degreeLevel,
+          totalTeams,
+          standardTotal,
+          standardTotal,
+          delegationNotes,
+          JSON.stringify(resolvedItems),
+          now,
+          now,
+        )
+        .run();
+
+      const regId = inserted.meta.last_row_id;
+      await db
+        .prepare('INSERT INTO team_members (registration_id, member_order, name, college_year, is_leader) VALUES (?, 1, ?, ?, 1)')
+        .bind(regId, contactName, `${degreeLevel} Contingent Head (${totalTeams} teams)`)
+        .run();
+
+      const settings = await getSettingsMap(db);
+      const upiUri = buildUpiUri({
+        vpa: settings.upi_vpa,
+        payeeName: settings.upi_payee_name,
+        amount: standardTotal,
+        note: refId,
+      });
+      const upiQrDataUrl = standardTotal > 0 ? await generateQrDataUrl(upiUri) : null;
+
+      return json(
+        {
+          ok: true,
+          registration_type: 'CONTINGENT',
+          ref_id: refId,
+          event_name: summaryName,
+          team_name: teamName,
+          selected_events: resolvedItems,
+          total_teams: totalTeams,
+          standard_fee: standardTotal,
+          expected_amount: standardTotal,
+          upi_vpa: settings.upi_vpa,
+          upi_payee_name: settings.upi_payee_name,
+          upi_uri: upiUri,
+          upi_qr_data_url: upiQrDataUrl,
+        },
+        201,
+      );
     }
 
     if (pathname === '/api/registrations/initiate' && request.method === 'POST') {
@@ -757,6 +923,13 @@ export default {
       }
     }
 
-    return env.ASSETS.fetch(request);
+    const assetResp = await env.ASSETS.fetch(request);
+    if (assetResp.status === 404 && !pathname.includes('.')) {
+      const htmlUrl = new URL(url);
+      htmlUrl.pathname = pathname === '/' ? '/index.html' : `${pathname.replace(/\/+$/, '')}.html`;
+      const fallback = await env.ASSETS.fetch(new Request(htmlUrl, request));
+      if (fallback.status !== 404) return fallback;
+    }
+    return assetResp;
   },
 };

@@ -387,6 +387,8 @@ export function initDatabase(dbPath = DEFAULT_DB_PATH, configDefaults = {}) {
       checked_in INTEGER NOT NULL DEFAULT 0,
       checked_in_at TEXT,
       admin_note TEXT NOT NULL DEFAULT '',
+      registration_type TEXT NOT NULL DEFAULT 'TEAM',
+      contingent_events_json TEXT NOT NULL DEFAULT '[]',
       approved_at TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -412,6 +414,14 @@ export function initDatabase(dbPath = DEFAULT_DB_PATH, configDefaults = {}) {
       created_at TEXT NOT NULL
     );
   `);
+
+  const regCols = db.prepare(`PRAGMA table_info(registrations)`).all().map((c) => c.name);
+  if (!regCols.includes('registration_type')) {
+    db.exec(`ALTER TABLE registrations ADD COLUMN registration_type TEXT NOT NULL DEFAULT 'TEAM'`);
+  }
+  if (!regCols.includes('contingent_events_json')) {
+    db.exec(`ALTER TABLE registrations ADD COLUMN contingent_events_json TEXT NOT NULL DEFAULT '[]'`);
+  }
 
   const defaultSettings = {
     upi_vpa: configDefaults.upiVpa || 'naissance2027@sdmimd',
@@ -479,14 +489,33 @@ export function getSettingsMap(db) {
 
 export function formatEventRow(row, db) {
   if (!row) return null;
-  const activeCount = db
+  let activeCount = db
     .prepare(
-      `SELECT COUNT(*) AS cnt FROM registrations WHERE event_id = ? AND payment_status IN ('PENDING_VERIFICATION', 'PAID')`,
+      `SELECT COUNT(*) AS cnt FROM registrations WHERE event_id = ? AND registration_type != 'CONTINGENT' AND payment_status IN ('PENDING_VERIFICATION', 'PAID')`,
     )
     .get(row.id).cnt;
-  const paidCount = db
-    .prepare(`SELECT COUNT(*) AS cnt FROM registrations WHERE event_id = ? AND payment_status = 'PAID'`)
+  let paidCount = db
+    .prepare(
+      `SELECT COUNT(*) AS cnt FROM registrations WHERE event_id = ? AND registration_type != 'CONTINGENT' AND payment_status = 'PAID'`,
+    )
     .get(row.id).cnt;
+
+  const contingentRows = db
+    .prepare(
+      `SELECT payment_status, contingent_events_json FROM registrations WHERE registration_type = 'CONTINGENT' AND payment_status IN ('PENDING_VERIFICATION', 'PAID')`,
+    )
+    .all();
+  for (const cr of contingentRows) {
+    try {
+      const items = JSON.parse(cr.contingent_events_json || '[]');
+      const hit = items.find((x) => x.event_id === row.id);
+      if (hit) {
+        const cnt = Math.max(1, Number(hit.team_count) || 1);
+        activeCount += cnt;
+        if (cr.payment_status === 'PAID') paidCount += cnt;
+      }
+    } catch {}
+  }
 
   return {
     ...row,

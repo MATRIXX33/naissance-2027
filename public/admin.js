@@ -177,12 +177,19 @@
               }</div>`,
           )
           .join('');
+        const isContingent = r.registration_type === 'CONTINGENT' || (Array.isArray(r.contingent_events) && r.contingent_events.length > 0);
+        const contingentHtml = isContingent && Array.isArray(r.contingent_events)
+          ? `<div style="margin-block-start:0.45rem;font-size:0.78rem;color:var(--ink-700);">
+              ${r.contingent_events.map((ce) => `• ${escapeHtml(ce.event_name)} ×${ce.team_count} (${formatInr(ce.subtotal)})`).join('<br>')}
+             </div>`
+          : '';
 
         return `
         <tr>
           <td>
             <strong>${escapeHtml(r.ref_id)}</strong><br>
             <span class="pass-status-pill ${badgeCls}" style="font-size:0.7rem;padding:0.15rem 0.5rem;display:inline-block;margin-block:0.35rem;">${escapeHtml(r.payment_status)}</span>
+            ${isContingent ? '<br><span class="badge badge--fee" style="margin-block-start:0.2rem;">CONTINGENT BULK</span>' : ''}
             ${r.checked_in ? '<br><span class="badge badge--extra">Checked-In</span>' : ''}
             <div class="hint">${new Date(r.created_at).toLocaleString()}</div>
           </td>
@@ -191,11 +198,12 @@
             Team: <strong>${escapeHtml(r.team_name)}</strong><br>
             <span class="hint">${escapeHtml(r.college_name)} (${escapeHtml(r.degree_level)})</span><br>
             <span class="hint">${escapeHtml(r.contact_name)} · ${escapeHtml(r.phone)}<br>${escapeHtml(r.email)}</span>
+            ${contingentHtml}
           </td>
           <td>${membersHtml}</td>
           <td>
-            <div>Std Event Fee: ${formatInr(r.standard_fee)}</div>
-            <div><strong>Paid / Claimed: ${formatInr(r.claimed_amount ?? r.expected_amount)}</strong></div>
+            <div>${isContingent ? 'Calculated Total' : 'Std Event Fee'}: ${formatInr(r.standard_fee)}</div>
+            <div><strong>Paid / Negotiated: ${formatInr(r.claimed_amount ?? r.expected_amount)}</strong></div>
             <div>UTR: <code>${escapeHtml(r.utr_number || '—')}</code></div>
             ${
               r.is_bulk_payment
@@ -213,7 +221,7 @@
               }
               ${
                 r.payment_status !== 'PAID'
-                  ? `<button type="button" class="btn-tiny btn-ok js-quick-approve" data-ref="${escapeHtml(r.ref_id)}">Verify &amp; Approve</button>
+                  ? `<button type="button" class="btn-tiny btn-ok js-quick-approve" data-ref="${escapeHtml(r.ref_id)}">Verified ✓</button>
                      <button type="button" class="btn-tiny js-custom-approve" data-ref="${escapeHtml(r.ref_id)}">Edit Amount &amp; Verify</button>`
                   : `<button type="button" class="btn-tiny js-toggle-checkin" data-ref="${escapeHtml(r.ref_id)}">${
                       r.checked_in ? 'Undo Check-In' : 'Mark Checked-In'
