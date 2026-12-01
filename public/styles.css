@@ -303,7 +303,7 @@ code {
   gap: 0.65rem;
 }
 
-.nav-toggle-btn {
+.header-controls .nav-toggle-btn {
   display: none;
 }
 
@@ -347,7 +347,7 @@ code {
 }
 
 @media (max-width: 920px) {
-  .nav-toggle-btn {
+  .header-controls .nav-toggle-btn {
     display: inline-grid;
   }
   .site-nav {
@@ -378,6 +378,36 @@ code {
   .nav-list .nav-cta {
     text-align: center;
     margin-block-start: 0.35rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .header-inner {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding-block: 0.55rem;
+  }
+  .brand {
+    gap: 0.5rem;
+    min-inline-size: 0;
+  }
+  .brand-logo {
+    block-size: 38px;
+  }
+  .brand-divider {
+    block-size: 28px;
+  }
+  .brand-title {
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+  .brand-sub {
+    font-size: 0.6rem;
+    letter-spacing: 0.06em;
+  }
+  .header-controls {
+    gap: 0.4rem;
+    flex-shrink: 0;
   }
 }
 
@@ -2096,7 +2126,9 @@ dialog::backdrop {
 .dialog-art-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(10, 6, 8, 0.18), rgba(14, 9, 12, 0.88));
+  background:
+    linear-gradient(90deg, rgba(10, 6, 8, 0.88) 0%, rgba(10, 6, 8, 0.58) 58%, rgba(10, 6, 8, 0.25) 100%),
+    linear-gradient(180deg, rgba(10, 6, 8, 0.22), rgba(14, 9, 12, 0.92));
   pointer-events: none;
 }
 
