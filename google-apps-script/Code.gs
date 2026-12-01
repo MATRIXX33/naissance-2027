@@ -1,23 +1,21 @@
 /**
- * NAISSANCE 2027 — Google Apps Script Auto-Sync & Confirmation Mailer
+ * NAISSANCE 2027 — the IGNITE: Beyond Business
+ * Google Apps Script Auto-Sync & Confirmation Mailer
  *
- * Connects seamlessly with BOTH the Cloudflare Worker (src/worker.js) AND local Node server (server.js).
- * Automatically maintains TWO structured sheets:
- *   1) "Team-Wise"        (1 row per team with Member 1..6 in dedicated columns + Leader)
- *   2) "Participant-Wise" (1 row per student — ready for certificates, IDs, food coupons)
+ * Automatically maintains SEPARATE category sheets in your Google Spreadsheet:
+ *   1) "PG Registrations"       (PG single-team entries)
+ *   2) "UG Registrations"       (UG single-team entries)
+ *   3) "Contingent Bulk Orders" (Contingent multi-event bulk delegations + per-team members)
+ *   4) "Participant-Wise"       (1 row per student across PG, UG, and Contingent)
  *
- * Also sends branded HTML Confirmation Emails + Entry QR Code automatically when Admin approves payment!
- *
- * SETUP:
- * 1. Create a Google Sheet -> Extensions -> Apps Script -> paste this entire file.
- * 2. Update SHARED_SECRET below to match APPS_SCRIPT_SECRET in your .env / Cloudflare Worker secret.
- * 3. Deploy -> New deployment -> Web app -> Execute as: Me -> Who has access: Anyone.
- * 4. Copy the Web App URL into APPS_SCRIPT_WEBHOOK_URL in .env / Cloudflare Worker secret.
+ * Also sends branded HTML Confirmation Emails automatically when Admin clicks Verified!
  */
 
-const SHARED_SECRET = 'REPLACE_WITH_YOUR_APPS_SCRIPT_SECRET';
+const SHARED_SECRET = 'NAISSANCE 2027';
 const SENDER_NAME = 'NAISSANCE 2027 · SDMIMD Mysuru';
-const TEAM_SHEET_NAME = 'Team-Wise';
+const PG_SHEET_NAME = 'PG Registrations';
+const UG_SHEET_NAME = 'UG Registrations';
+const CONTINGENT_SHEET_NAME = 'Contingent Bulk Orders';
 const PARTICIPANT_SHEET_NAME = 'Participant-Wise';
 
 const TEAM_HEADERS = [
@@ -29,12 +27,20 @@ const TEAM_HEADERS = [
   'Member 4 Name', 'Member 4 Year',
   'Member 5 Name', 'Member 5 Year',
   'Member 6 Name', 'Member 6 Year',
-  'Standard Fee (INR)', 'Verified/Claimed Amount (INR)', 'UTR Number',
-  'Bulk Payment', 'Notes', 'Entry Token', 'Checked In', 'Updated At (IST)'
+  'Standard Fee (INR)', 'Amount Transferred (INR)', 'UTR Number',
+  'Combined / Bulk Transfer', 'Notes', 'Entry Token', 'Checked In', 'Updated At (IST)'
+];
+
+const CONTINGENT_HEADERS = [
+  'Ref ID', 'Payment Status', 'Delegation Track', 'Contingent / College Name',
+  'Contingent Head', 'Phone', 'Email', 'Total Arenas', 'Total Teams', 'Total Participants',
+  'Selected Arenas & Teams', 'Teams & Members Breakdown',
+  'Calculated Package Fee (INR)', 'Amount Transferred (INR)', 'UTR Number',
+  'Transfer / Coordinator Note', 'Entry Token', 'Checked In', 'Updated At (IST)'
 ];
 
 const PARTICIPANT_HEADERS = [
-  'Ref ID', 'Payment Status', 'Event Name', 'Team Name', 'Participant #',
+  'Ref ID', 'Category', 'Payment Status', 'Event Name', 'Team Name', 'Participant #',
   'Participant Name', 'College Year', 'Is Team Leader', 'College', 'Degree',
   'Primary Contact Phone', 'Primary Contact Email', 'Checked In', 'Updated At (IST)'
 ];
@@ -57,7 +63,7 @@ function doPost(e) {
       return jsonResponse({ ok: false, error: 'Missing registration object.' });
     }
 
-    upsertTeamRow(ss, reg);
+    upsertCategoryRow(ss, reg);
     upsertParticipantRows(ss, reg);
 
     let emailStatus = 'SKIPPED';
@@ -65,7 +71,7 @@ function doPost(e) {
       try {
         const mailOpts = {
           to: reg.email,
-          subject: payload.email_subject || ('[NAISSANCE 2027 Confirmed] Entry Pass ' + reg.ref_id),
+          subject: payload.email_subject || ('[NAISSANCE 2027 Confirmed] ' + reg.ref_id),
           htmlBody: payload.email_html,
           name: SENDER_NAME,
         };
@@ -103,16 +109,68 @@ function getOrCreateSheet(ss, name, headers) {
   } else if (sheet.getLastRow() === 0) {
     sheet.appendRow(headers);
     sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
   }
   return sheet;
 }
 
-function upsertTeamRow(ss, reg) {
-  const sheet = getOrCreateSheet(ss, TEAM_SHEET_NAME, TEAM_HEADERS);
-  const members = reg.members || [];
-  const leader = members.find((m) => m.is_leader) || members[0];
-  const nowIst = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'dd-MMM-yyyy hh:mm:ss a') + ' IST';
+function upsertRowByRef(sheet, refId, rowValues) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    const refs = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (let r = 0; r < refs.length; r++) {
+      if (String(refs[r][0]).trim() === refId) {
+        sheet.getRange(r + 2, 1, 1, rowValues.length).setValues([rowValues]);
+        return;
+      }
+    }
+  }
+  sheet.appendRow(rowValues);
+}
 
+function upsertCategoryRow(ss, reg) {
+  const nowIst = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'dd-MMM-yyyy hh:mm:ss a') + ' IST';
+  const members = reg.members || [];
+  const regType = String(reg.registration_type || 'TEAM').toUpperCase();
+
+  if (regType === 'CONTINGENT') {
+    const sheet = getOrCreateSheet(ss, CONTINGENT_SHEET_NAME, CONTINGENT_HEADERS);
+    let contItems = reg.contingent_events;
+    if (!Array.isArray(contItems)) {
+      try { contItems = JSON.parse(reg.contingent_events_json || '[]'); } catch (err) { contItems = []; }
+    }
+    const totalTeams = contItems.reduce((sum, item) => sum + (Number(item.team_count) || 1), 0);
+    const arenasText = contItems.map((c) => c.event_name + ' x' + (c.team_count || 1) + ' (Rs.' + (c.subtotal || 0) + ')').join(' | ');
+    const rosterText = members.map((m, idx) => (idx + 1) + '. ' + m.name + ' [' + m.college_year + ']' + (m.is_leader ? ' *LEADER' : '')).join('\n');
+
+    const rowValues = [
+      reg.ref_id,
+      reg.payment_status,
+      reg.degree_level,
+      reg.team_name + ' — ' + reg.college_name,
+      reg.contact_name,
+      "'" + String(reg.phone || ''),
+      reg.email,
+      contItems.length,
+      totalTeams || reg.member_count,
+      members.length || reg.member_count,
+      arenasText || reg.event_name,
+      rosterText,
+      reg.standard_fee,
+      reg.claimed_amount != null ? reg.claimed_amount : reg.expected_amount,
+      "'" + String(reg.utr_number || ''),
+      [reg.bulk_note, reg.admin_note].filter(Boolean).join(' | '),
+      reg.entry_token || '',
+      reg.checked_in ? 'YES' : 'NO',
+      nowIst,
+    ];
+    upsertRowByRef(sheet, reg.ref_id, rowValues);
+    return;
+  }
+
+  const sheetName = String(reg.degree_level || 'PG').toUpperCase() === 'UG' ? UG_SHEET_NAME : PG_SHEET_NAME;
+  const sheet = getOrCreateSheet(ss, sheetName, TEAM_HEADERS);
+  const leader = members.find((m) => m.is_leader) || members[0];
   const memberCols = [];
   for (let i = 0; i < 6; i++) {
     memberCols.push(members[i] ? members[i].name : '');
@@ -141,26 +199,17 @@ function upsertTeamRow(ss, reg) {
     reg.checked_in ? 'YES' : 'NO',
     nowIst,
   ];
-
-  const lastRow = sheet.getLastRow();
-  if (lastRow > 1) {
-    const refs = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
-    for (let r = 0; r < refs.length; r++) {
-      if (String(refs[r][0]).trim() === reg.ref_id) {
-        sheet.getRange(r + 2, 1, 1, rowValues.length).setValues([rowValues]);
-        return;
-      }
-    }
-  }
-  sheet.appendRow(rowValues);
+  upsertRowByRef(sheet, reg.ref_id, rowValues);
 }
 
 function upsertParticipantRows(ss, reg) {
   const sheet = getOrCreateSheet(ss, PARTICIPANT_SHEET_NAME, PARTICIPANT_HEADERS);
   const members = reg.members || [];
   const nowIst = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'dd-MMM-yyyy hh:mm:ss a') + ' IST';
+  const category = String(reg.registration_type || 'TEAM').toUpperCase() === 'CONTINGENT'
+    ? 'CONTINGENT'
+    : String(reg.degree_level || 'PG').toUpperCase();
 
-  // Remove old rows for this ref_id to keep updates idempotent
   const lastRow = sheet.getLastRow();
   if (lastRow > 1) {
     const refs = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
@@ -175,6 +224,7 @@ function upsertParticipantRows(ss, reg) {
     const m = members[i];
     sheet.appendRow([
       reg.ref_id,
+      category,
       reg.payment_status,
       reg.event_name,
       reg.team_name,

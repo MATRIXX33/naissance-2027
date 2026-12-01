@@ -31,6 +31,34 @@ function toCsvCell(val) {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+function buildExcelXls(sheetTitle, headers, rows) {
+  const th = headers
+    .map(
+      (h) =>
+        `<th style="background:#1c1317;color:#ffb606;font-weight:bold;border:1px solid #442b1c;padding:6px 10px;">${escapeHtml(h)}</th>`,
+    )
+    .join('');
+  const body = rows
+    .map(
+      (row) =>
+        `<tr>${row
+          .map((cell) => {
+            const raw = String(cell ?? '');
+            const isNum = /^\d+(\.\d+)?$/.test(raw) && raw.length <= 7;
+            const style = isNum
+              ? 'border:1px solid #d6c7b4;padding:5px 8px;'
+              : 'border:1px solid #d6c7b4;padding:5px 8px;mso-number-format:"\\@";';
+            return `<td style="${style}">${escapeHtml(raw)}</td>`;
+          })
+          .join('')}</tr>`,
+    )
+    .join('');
+
+  return `\uFEFF<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="UTF-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>${escapeHtml(sheetTitle.slice(0, 30))}</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--></head>
+<body><table border="1" cellspacing="0" cellpadding="4"><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></body></html>`;
+}
+
 async function hmacHex(secret, message) {
   const key = await crypto.subtle.importKey(
     'raw',
@@ -196,7 +224,7 @@ function buildConfirmationHtml({ registration, members, settings }) {
   return `<div style="background:#0a0709;padding:24px;font-family:Arial,sans-serif;color:#f7f1e8;">
     <div style="max-width:600px;margin:0 auto;background:#140e11;border:1px solid #442b1c;border-top:4px solid #ffb606;border-radius:14px;padding:24px;">
       <p style="color:#ffb606;font-size:12px;text-transform:uppercase;letter-spacing:0.12em;">SDMIMD Mysuru · Official Entry Pass</p>
-      <h1 style="margin:4px 0 12px;color:#ffffff;">NAISSANCE 2027 — IGNITE: Beyond Business</h1>
+      <h1 style="margin:4px 0 12px;color:#ffffff;">NAISSANCE 2027 — the IGNITE: Beyond Business</h1>
       <p>Dear <strong>${escapeHtml(registration.contact_name)}</strong>, your registration for <strong>${escapeHtml(registration.event_name)}</strong> is <strong>CONFIRMED</strong>.</p>
       <div style="background:#1c1317;border:1px solid #493022;border-radius:10px;padding:16px;text-align:center;margin:16px 0;">
         <div style="color:#ffb606;font-size:12px;">PASS REFERENCE ID</div>
@@ -293,6 +321,7 @@ export default {
       if (selectedRaw.length === 0) return json({ ok: false, error: 'Select at least one arena for your contingent.' }, 400);
 
       const resolvedItems = [];
+      const contingentMembers = [];
       let standardTotal = 0;
       let totalTeams = 0;
 
@@ -309,6 +338,43 @@ export default {
         if (degreeLevel === 'UG' && ev.eligibility === 'PG') {
           return json({ ok: false, error: `${ev.name} is PG-only. Switch Contingent Type to PG or Mixed.` }, 400);
         }
+
+        const validatedTeams = [];
+        if (Array.isArray(item.teams) && item.teams.length > 0) {
+          if (item.teams.length !== teamCount) {
+            return json({ ok: false, error: `Please complete all ${teamCount} team(s) for ${ev.name}.` }, 400);
+          }
+          for (let tIdx = 0; tIdx < item.teams.length; tIdx++) {
+            const tObj = item.teams[tIdx] || {};
+            const tName = String(tObj.team_name || '').trim() || `${teamName} - ${ev.name} #${tIdx + 1}`;
+            const tMembers = Array.isArray(tObj.members) ? tObj.members : [];
+            const tLeaderIdx = Number.parseInt(tObj.leader_index, 10) || 0;
+            if (tMembers.length < ev.min_members || tMembers.length > ev.max_members) {
+              return json({ ok: false, error: `${ev.name} Team #${tIdx + 1} requires ${ev.min_members} member(s).` }, 400);
+            }
+            const cleaned = [];
+            for (let mIdx = 0; mIdx < tMembers.length; mIdx++) {
+              const mName = String(tMembers[mIdx]?.name || '').trim();
+              const mYear = String(tMembers[mIdx]?.college_year || '').trim();
+              if (mName.length < 2 || !mYear) {
+                return json({ ok: false, error: `Enter name and college year for ${ev.name} Team #${tIdx + 1} Member #${mIdx + 1}.` }, 400);
+              }
+              const isLead = mIdx === tLeaderIdx ? 1 : 0;
+              cleaned.push({ name: mName, college_year: mYear, is_leader: isLead });
+              contingentMembers.push({
+                member_order: contingentMembers.length + 1,
+                name: mName,
+                college_year: `[${ev.name} · ${tName}] ${mYear}`,
+                is_leader: isLead,
+              });
+            }
+            if (cleaned.filter((m) => m.is_leader === 1).length !== 1) {
+              return json({ ok: false, error: `Select one Team Leader for ${ev.name} Team #${tIdx + 1}.` }, 400);
+            }
+            validatedTeams.push({ team_name: tName, members: cleaned });
+          }
+        }
+
         const subtotal = ev.team_fee * teamCount;
         standardTotal += subtotal;
         totalTeams += teamCount;
@@ -319,9 +385,11 @@ export default {
           team_fee: ev.team_fee,
           team_count: teamCount,
           subtotal,
+          teams: validatedTeams,
         });
       }
 
+      const totalMembersCount = contingentMembers.length || totalTeams;
       const summaryName = `CONTINGENT (${resolvedItems.length} Arena${resolvedItems.length > 1 ? 's' : ''} · ${totalTeams} Team${totalTeams > 1 ? 's' : ''}): ${resolvedItems
         .map((x) => `${x.event_name} ×${x.team_count}`)
         .join(', ')}`.slice(0, 220);
@@ -347,7 +415,7 @@ export default {
           email,
           collegeName,
           degreeLevel,
-          totalTeams,
+          totalMembersCount,
           standardTotal,
           standardTotal,
           delegationNotes,
@@ -358,10 +426,19 @@ export default {
         .run();
 
       const regId = inserted.meta.last_row_id;
-      await db
-        .prepare('INSERT INTO team_members (registration_id, member_order, name, college_year, is_leader) VALUES (?, 1, ?, ?, 1)')
-        .bind(regId, contactName, `${degreeLevel} Contingent Head (${totalTeams} teams)`)
-        .run();
+      if (contingentMembers.length > 0) {
+        for (const m of contingentMembers) {
+          await db
+            .prepare('INSERT INTO team_members (registration_id, member_order, name, college_year, is_leader) VALUES (?, ?, ?, ?, ?)')
+            .bind(regId, m.member_order, m.name, m.college_year, m.is_leader)
+            .run();
+        }
+      } else {
+        await db
+          .prepare('INSERT INTO team_members (registration_id, member_order, name, college_year, is_leader) VALUES (?, 1, ?, ?, 1)')
+          .bind(regId, contactName, `${degreeLevel} Contingent Head (${totalTeams} teams)`)
+          .run();
+      }
 
       const settings = await getSettingsMap(db);
       const upiUri = buildUpiUri({
@@ -864,6 +941,9 @@ export default {
       if ((pathname === '/api/admin/export-teams.csv' || pathname === '/api/admin/export-participants.csv') && request.method === 'GET') {
         const statusFilter = url.searchParams.get('status');
         const eventFilter = url.searchParams.get('eventId');
+        const catFilter = String(url.searchParams.get('category') || 'ALL').toUpperCase();
+        const fmt = String(url.searchParams.get('format') || 'csv').toLowerCase();
+
         let sql = `SELECT * FROM registrations WHERE payment_status != 'DRAFT'`;
         const binds = [];
         if (statusFilter && statusFilter !== 'ALL') {
@@ -874,6 +954,13 @@ export default {
           sql += ' AND event_id = ?';
           binds.push(eventFilter);
         }
+        if (catFilter === 'PG') {
+          sql += ` AND registration_type != 'CONTINGENT' AND degree_level = 'PG'`;
+        } else if (catFilter === 'UG') {
+          sql += ` AND registration_type != 'CONTINGENT' AND degree_level = 'UG'`;
+        } else if (catFilter === 'CONTINGENT') {
+          sql += ` AND registration_type = 'CONTINGENT'`;
+        }
         sql += ' ORDER BY created_at DESC';
 
         const stmt = db.prepare(sql);
@@ -881,44 +968,54 @@ export default {
         const fullRows = await Promise.all((rows || []).map((r) => getRegWithMembers(db, r)));
 
         if (pathname === '/api/admin/export-participants.csv') {
-          const lines = [
-            ['Ref ID', 'Status', 'Event', 'Team Name', 'Participant #', 'Name', 'Year', 'Role', 'College', 'Degree', 'Phone', 'Email', 'Checked In']
-              .map(toCsvCell)
-              .join(','),
-          ];
+          const header = ['Ref ID', 'Category', 'Status', 'Event', 'Team Name', 'Participant #', 'Name', 'College Year / Roster', 'Role', 'College', 'Degree', 'Phone', 'Email', 'Checked In'];
+          const dataRows = [];
           for (const r of fullRows) {
+            const cat = r.registration_type === 'CONTINGENT' ? 'CONTINGENT' : r.degree_level;
             r.members.forEach((m, i) => {
-              lines.push(
-                [r.ref_id, r.payment_status, r.event_name, r.team_name, i + 1, m.name, m.college_year, m.is_leader ? 'TEAM LEADER' : 'MEMBER', r.college_name, r.degree_level, r.phone, r.email, r.checked_in ? 'YES' : 'NO']
-                  .map(toCsvCell)
-                  .join(','),
-              );
+              dataRows.push([r.ref_id, cat, r.payment_status, r.event_name, r.team_name, i + 1, m.name, m.college_year, m.is_leader ? 'TEAM LEADER' : 'MEMBER', r.college_name, r.degree_level, r.phone, r.email, r.checked_in ? 'YES' : 'NO']);
             });
           }
-          return new Response(lines.join('\r\n'), {
-            headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="NAISSANCE-2027-Participants.csv"' },
+          const prefix = catFilter === 'ALL' ? 'NAISSANCE-2027-Participants' : `NAISSANCE-2027-${catFilter}-Participants`;
+          if (fmt === 'xls') {
+            return new Response(buildExcelXls('Participants', header, dataRows), {
+              headers: { 'Content-Type': 'application/vnd.ms-excel; charset=utf-8', 'Content-Disposition': `attachment; filename="${prefix}.xls"` },
+            });
+          }
+          const lines = [header.map(toCsvCell).join(','), ...dataRows.map((dr) => dr.map(toCsvCell).join(','))];
+          return new Response('\uFEFF' + lines.join('\r\n'), {
+            headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${prefix}.csv"` },
           });
         }
 
-        const lines = [
-          ['Ref ID', 'Status', 'Event', 'Team Name', 'College', 'Degree', 'Contact', 'Phone', 'Email', 'Members', 'Leader', 'M1', 'M1 Year', 'M2', 'M2 Year', 'M3', 'M3 Year', 'M4', 'M4 Year', 'M5', 'M5 Year', 'M6', 'M6 Year', 'Fee', 'Paid', 'UTR', 'Bulk', 'Note', 'Checked In']
-            .map(toCsvCell)
-            .join(','),
-        ];
+        const header =
+          catFilter === 'CONTINGENT'
+            ? ['Ref ID', 'Status', 'Delegation Track', 'Contingent Name', 'College', 'Contingent Head', 'Phone', 'Email', 'Total Participants', 'Selected Events', 'Teams & Members Breakdown', 'Standard Fee', 'Amount Transferred', 'UTR', 'Note', 'Checked In']
+            : ['Ref ID', 'Category', 'Status', 'Event', 'Team Name', 'College', 'Degree', 'Contact', 'Phone', 'Email', 'Members', 'Leader', 'M1', 'M1 Year', 'M2', 'M2 Year', 'M3', 'M3 Year', 'M4', 'M4 Year', 'M5', 'M5 Year', 'M6', 'M6 Year', 'Fee', 'Paid', 'UTR', 'Bulk', 'Note', 'Checked In'];
+
+        const dataRows = [];
         for (const r of fullRows) {
-          const leader = r.members.find((m) => m.is_leader) || r.members[0];
-          const mc = [];
-          for (let i = 0; i < 6; i++) {
-            mc.push(r.members[i]?.name || '', r.members[i]?.college_year || '');
+          if (catFilter === 'CONTINGENT') {
+            const rosterStr = r.members.map((m, idx) => `${idx + 1}. ${m.name} [${m.college_year}]${m.is_leader ? ' (Leader)' : ''}`).join(' | ');
+            dataRows.push([r.ref_id, r.payment_status, r.degree_level, r.team_name, r.college_name, r.contact_name, r.phone, r.email, r.member_count, r.event_name, rosterStr, r.standard_fee, r.claimed_amount ?? r.expected_amount, r.utr_number || '', [r.bulk_note, r.admin_note].filter(Boolean).join(' / '), r.checked_in ? 'YES' : 'NO']);
+          } else {
+            const leader = r.members.find((m) => m.is_leader) || r.members[0];
+            const mc = [];
+            for (let i = 0; i < 6; i++) {
+              mc.push(r.members[i]?.name || '', r.members[i]?.college_year || '');
+            }
+            dataRows.push([r.ref_id, r.registration_type === 'CONTINGENT' ? 'CONTINGENT' : r.degree_level, r.payment_status, r.event_name, r.team_name, r.college_name, r.degree_level, r.contact_name, r.phone, r.email, r.member_count, leader?.name || '', ...mc, r.standard_fee, r.claimed_amount ?? r.expected_amount, r.utr_number || '', r.is_bulk_payment ? 'YES' : 'NO', [r.bulk_note, r.admin_note].filter(Boolean).join(' / '), r.checked_in ? 'YES' : 'NO']);
           }
-          lines.push(
-            [r.ref_id, r.payment_status, r.event_name, r.team_name, r.college_name, r.degree_level, r.contact_name, r.phone, r.email, r.member_count, leader?.name || '', ...mc, r.standard_fee, r.claimed_amount ?? r.expected_amount, r.utr_number || '', r.is_bulk_payment ? 'YES' : 'NO', [r.bulk_note, r.admin_note].filter(Boolean).join(' / '), r.checked_in ? 'YES' : 'NO']
-              .map(toCsvCell)
-              .join(','),
-          );
         }
-        return new Response(lines.join('\r\n'), {
-          headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="NAISSANCE-2027-Teams.csv"' },
+        const prefix = catFilter === 'ALL' ? 'NAISSANCE-2027-Teams' : `NAISSANCE-2027-${catFilter}`;
+        if (fmt === 'xls') {
+          return new Response(buildExcelXls(catFilter === 'ALL' ? 'All Registrations' : `${catFilter} Registrations`, header, dataRows), {
+            headers: { 'Content-Type': 'application/vnd.ms-excel; charset=utf-8', 'Content-Disposition': `attachment; filename="${prefix}.xls"` },
+          });
+        }
+        const lines = [header.map(toCsvCell).join(','), ...dataRows.map((dr) => dr.map(toCsvCell).join(','))];
+        return new Response('\uFEFF' + lines.join('\r\n'), {
+          headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${prefix}.csv"` },
         });
       }
     }

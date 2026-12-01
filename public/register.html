@@ -10,8 +10,8 @@
       document.querySelector('meta[name="color-scheme"]').content = saved;
     } catch {}
   </script>
-  <title>Register (PG · UG · Contingent) | NAISSANCE 2027 — SDMIMD Mysuru</title>
-  <meta name="description" content="Register PG Teams, UG Teams, or College Contingents (Bulk Orders) for NAISSANCE 2027 — IGNITE: Beyond Business at SDMIMD Mysuru.">
+  <title>Register (PG · UG · Contingent) | NAISSANCE 2027 — the IGNITE: Beyond Business</title>
+  <meta name="description" content="Register PG Teams, UG Teams, or College Contingents (Bulk Orders) for NAISSANCE 2027 — the IGNITE: Beyond Business at SDMIMD Mysuru.">
   <link rel="icon" type="image/png" href="assets/sdmimd-favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-page="register">
-  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+  <a href="#register" class="skip-link visually-hidden">Skip to registration form</a>
 
   <header class="site-header">
     <div class="container header-inner">
@@ -31,7 +31,7 @@
         <span class="brand-divider" aria-hidden="true"></span>
         <span class="brand-text">
           <span class="brand-title">NAISSANCE 2027</span>
-          <span class="brand-sub">IGNITE: Beyond Business</span>
+          <span class="brand-sub">the IGNITE: Beyond Business</span>
         </span>
       </a>
 
@@ -39,11 +39,12 @@
         <nav id="primary-nav" class="site-nav" aria-label="Primary">
           <ul class="nav-list">
             <li><a href="/">Home</a></li>
-            <li><a href="/theme">Theme &amp; SDMIMD</a></li>
+            <li><a href="/theme">Theme</a></li>
             <li><a href="/arenas">12 Arenas</a></li>
-            <li><a href="/register" class="is-current">Register</a></li>
+            <li><a href="/register#register" class="is-current">Register</a></li>
+            <li><a href="/track">Check Status</a></li>
             <li><a href="/rules">Rules &amp; Contact</a></li>
-            <li><a href="/register" class="nav-cta">Register Now <span aria-hidden="true">→</span></a></li>
+            <li><a href="/register#register" class="nav-cta">Register Now <span aria-hidden="true">→</span></a></li>
           </ul>
         </nav>
 
@@ -66,47 +67,22 @@
   </header>
 
   <main id="main-content" tabindex="-1">
-    <section class="subpage-hero">
-      <div class="container">
-        <p class="section-kicker">Direct UPI · PG · UG · Contingent Bulk Orders</p>
-        <h1>NAISSANCE 2027 Registration</h1>
-        <p>
-          Enroll an individual PG/UG squad or select <strong>Contingent (Bulk Delegation)</strong> to bundle multiple arenas, view your total in ₹, negotiate a delegation rate, and upload your transaction proof.
-        </p>
-      </div>
-    </section>
-
-    <!-- PRIORITY HELP STRIP -->
-    <section class="section section-tight priority-enquiry-band">
-      <div class="container priority-enquiry-shell">
+    <!-- SLIM REGISTRATION HEADER + 12 ARENAS PRE-REGISTRATION INVITE (SHOWS REGISTRATION FORM IMMEDIATELY!) -->
+    <section class="register-top-strip">
+      <div class="container register-top-flex">
         <div>
-          <p class="section-kicker">Contingent Negotiations &amp; Support</p>
-          <p style="margin:0;color:var(--ink-700);font-size:0.95rem;">
-            Negotiating a bulk college contingent package or need help with registration? Call or WhatsApp before transferring:
-          </p>
+          <p class="section-kicker" style="margin-block-end:0.2rem;">NAISSANCE 2027 · Direct UPI Entry</p>
+          <h1>Register PG, UG or Contingent</h1>
         </div>
-        <div class="enquiry-cards-grid">
-          <div class="enquiry-person-card">
-            <span>Contingent &amp; General Desk</span>
-            <strong>Darshan A S</strong>
-            <div class="enquiry-actions">
-              <a href="tel:+917795054898" class="btn-tiny">+91 77950 54898</a>
-              <a href="https://wa.me/917795054898" target="_blank" rel="noopener noreferrer" class="btn-tiny">WhatsApp</a>
-            </div>
-          </div>
-          <div class="enquiry-person-card">
-            <span>Contingent &amp; General Desk</span>
-            <strong>Kavana S</strong>
-            <div class="enquiry-actions">
-              <a href="tel:+919731153170" class="btn-tiny">+91 97311 53170</a>
-              <a href="https://wa.me/919731153170" target="_blank" rel="noopener noreferrer" class="btn-tiny">WhatsApp</a>
-            </div>
-          </div>
-        </div>
+        <a href="/arenas" class="btn btn-secondary">
+          <span>New here? Explore all 12 Arenas &amp; Rules before registering</span>
+          <span aria-hidden="true">→</span>
+        </a>
       </div>
     </section>
 
-    <section id="register" class="section section-register">
+    <!-- REGISTRATION WORKBENCH (IMMEDIATELY VISIBLE) -->
+    <section id="register" class="section section-tight section-register">
       <div class="container">
         <div class="register-layout">
           <!-- LEFT: LIVE SUMMARY DOSSIER -->
@@ -144,7 +120,6 @@
                 <div class="spec-row"><dt>Schedule</dt><dd id="sum-day">—</dd></div>
                 <div class="spec-row"><dt>Team Size</dt><dd id="sum-team-size">—</dd></div>
                 <div class="spec-row"><dt>Prize Pool</dt><dd id="sum-prizes">—</dd></div>
-                <div class="spec-row"><dt>Slots Left</dt><dd id="sum-slots">—</dd></div>
               </dl>
 
               <div class="live-roster-box">
@@ -159,7 +134,7 @@
                   <span id="sum-fee-label">Fixed Event Fee</span>
                   <strong id="sum-final-fee">₹0</strong>
                 </div>
-                <p class="hint" style="margin:0.35rem 0 0 0;">Zero gateway fee via direct UPI. Contingent / negotiated amounts are verified directly by organizers.</p>
+                <p class="hint" style="margin:0.35rem 0 0 0;">Zero gateway fee via direct UPI. Verified by organizers.</p>
               </div>
 
               <div class="sum-coordinators" id="sum-coordinators-box" hidden>
@@ -193,12 +168,12 @@
 
             <!-- ==================== MODE A: PG / UG TEAM WIZARD ==================== -->
             <div id="team-wizard-wrap">
-              <nav aria-label="Registration steps" class="wizard-nav">
+              <nav aria-label="Registration steps (click any step freely)" class="wizard-nav">
                 <ol class="step-track">
-                  <li id="step-ind-1" class="is-active" aria-current="step"><span class="step-num">01</span><span>Arena</span></li>
-                  <li id="step-ind-2"><span class="step-num">02</span><span>Contact &amp; Team</span></li>
-                  <li id="step-ind-3"><span class="step-num">03</span><span>Squad &amp; Leader</span></li>
-                  <li id="step-ind-4"><span class="step-num">04</span><span>UPI &amp; Proof</span></li>
+                  <li id="step-ind-1" class="is-active"><button type="button" class="step-tab-btn js-team-step-tab" data-step="1" aria-current="step"><span class="step-num">01</span><span>Arena</span></button></li>
+                  <li id="step-ind-2"><button type="button" class="step-tab-btn js-team-step-tab" data-step="2"><span class="step-num">02</span><span>Contact &amp; Team</span></button></li>
+                  <li id="step-ind-3"><button type="button" class="step-tab-btn js-team-step-tab" data-step="3"><span class="step-num">03</span><span>Squad &amp; Leader</span></button></li>
+                  <li id="step-ind-4"><button type="button" class="step-tab-btn js-team-step-tab" data-step="4"><span class="step-num">04</span><span>UPI &amp; Proof</span></button></li>
                 </ol>
                 <div class="wizard-progress-bar" aria-hidden="true">
                   <div class="wizard-progress-fill" id="wizard-progress-fill" style="transform:scaleX(0.25);"></div>
@@ -308,7 +283,7 @@
                     <div id="members-container" class="members-container" aria-live="polite"></div>
                   </div>
 
-                  <div id="stage1-error-summary" class="inline-alert inline-alert--error" hidden role="alert"></div>
+                  <div id="stage1-error-summary" class="inline-alert inline-alert--error" hidden role="alert" tabindex="-1"></div>
 
                   <div class="wizard-actions wizard-actions--split">
                     <button type="button" id="back-to-step-2-btn" class="btn btn-ghost">← Back to Contact</button>
@@ -322,18 +297,18 @@
 
             <!-- ==================== MODE B: CONTINGENT BULK ORDER FLOW ==================== -->
             <div id="contingent-wizard-wrap" hidden>
-              <nav aria-label="Contingent steps" class="wizard-nav">
+              <nav aria-label="Contingent steps (click any step freely)" class="wizard-nav">
                 <ol class="step-track" style="grid-template-columns:repeat(3,1fr);">
-                  <li id="cstep-ind-1" class="is-active"><span class="step-num">01</span><span>Pick Events &amp; Total</span></li>
-                  <li id="cstep-ind-2"><span class="step-num">02</span><span>College &amp; Head</span></li>
-                  <li id="cstep-ind-3"><span class="step-num">03</span><span>Negotiate &amp; Upload Proof</span></li>
+                  <li id="cstep-ind-1" class="is-active"><button type="button" class="step-tab-btn js-cont-step-tab" data-cstep="1"><span class="step-num">01</span><span>Pick Events &amp; Total</span></button></li>
+                  <li id="cstep-ind-2"><button type="button" class="step-tab-btn js-cont-step-tab" data-cstep="2"><span class="step-num">02</span><span>College Head &amp; Teams</span></button></li>
+                  <li id="cstep-ind-3"><button type="button" class="step-tab-btn js-cont-step-tab" data-cstep="3"><span class="step-num">03</span><span>UPI &amp; Proof</span></button></li>
                 </ol>
               </nav>
 
               <form id="contingent-form" method="POST" action="#" novalidate>
-                <!-- CONTINGENT STEP 1: SELECT EVENTS + TEAM COUNTS -->
+                <!-- CONTINGENT STEP 1: PICK EVENTS & TOTAL -->
                 <div id="cont-step-1">
-                  <h2 class="wizard-heading">Contingent Step 1 · Select Participating Events</h2>
+                  <h2 class="wizard-heading">Step 1 · Pick Contingent Events &amp; Teams</h2>
 
                   <div class="field">
                     <label for="cont-degree-type">Contingent Delegation Track</label>
@@ -344,7 +319,7 @@
                     </select>
                   </div>
 
-                  <p class="hint">Check every arena your college contingent is entering and set the number of teams per arena:</p>
+                  <p class="hint">Check every arena your college contingent is participating in and set team counts:</p>
                   <div id="contingent-events-list" class="contingent-grid"></div>
 
                   <div class="contingent-summary-bar">
@@ -359,14 +334,14 @@
 
                   <div class="wizard-actions wizard-actions--end">
                     <button type="button" id="cont-to-step2-btn" class="btn btn-fire btn-lg">
-                      Next: College &amp; Contingent Details →
+                      Next: College Head &amp; Teams →
                     </button>
                   </div>
                 </div>
 
-                <!-- CONTINGENT STEP 2: COLLEGE & CONTINGENT HEAD -->
+                <!-- CONTINGENT STEP 2: COLLEGE HEAD & PER-TEAM MEMBERS + TEAM LEADERS -->
                 <div id="cont-step-2" hidden>
-                  <h2 class="wizard-heading">Contingent Step 2 · College &amp; Delegation Head</h2>
+                  <h2 class="wizard-heading">Step 2 · College Head &amp; Team Rosters</h2>
 
                   <div class="form-grid-2">
                     <div class="field">
@@ -396,30 +371,36 @@
                     <div id="err-cont-email" class="error-msg">Enter a valid email address.</div>
                   </div>
 
+                  <!-- PER-EVENT TEAMS & LEADERS -->
+                  <div style="margin-block:1rem 0.5rem;">
+                    <h3 style="font-family:var(--font-display);font-size:1.15rem;margin-block-end:0.25rem;">Participating Teams &amp; Team Leaders</h3>
+                    <p class="hint">Enter the members participating in each selected team and mark one Team Leader per team:</p>
+                  </div>
+                  <div id="contingent-teams-container" class="contingent-teams-wrap"></div>
+
                   <div class="field">
-                    <label for="cont-notes">Participant / Team Notes <span class="optional-tag">(Optional)</span></label>
-                    <span class="hint">List team names, expected delegation headcount, or special requests for coordinators.</span>
-                    <textarea id="cont-notes" rows="3" maxlength="500" placeholder="e.g., 14 students total across Ignis, Aureon, Elevate..."></textarea>
+                    <label for="cont-notes">Additional Contingent Notes <span class="optional-tag">(Optional)</span></label>
+                    <textarea id="cont-notes" rows="2" maxlength="500" placeholder="Optional delegation notes..."></textarea>
                   </div>
 
                   <div id="cont-step2-err" class="inline-alert inline-alert--error" hidden role="alert" tabindex="-1"></div>
 
                   <div class="wizard-actions wizard-actions--split">
-                    <button type="button" id="cont-back-step1-btn" class="btn btn-ghost">← Back to Events</button>
+                    <button type="button" id="cont-back-step1-btn" class="btn btn-ghost">← Back to Pick Events</button>
                     <button type="submit" id="cont-proceed-pay-btn" class="btn btn-fire btn-lg">
-                      Calculate Package &amp; Proceed to Payment →
+                      Proceed to UPI &amp; Proof →
                     </button>
                   </div>
                 </div>
               </form>
             </div>
 
-            <!-- ==================== SHARED STEP 4: UPI QR & PROOF (TEAM OR CONTINGENT) ==================== -->
+            <!-- ==================== SHARED PAYMENT & PROOF (TEAM OR CONTINGENT) ==================== -->
             <form id="payment-proof-form" method="POST" action="#" hidden novalidate aria-labelledby="pay-form-heading">
               <div class="stage2-top">
                 <div>
                   <p class="section-kicker" id="pay-kicker">Direct UPI Payment (₹0 Gateway Fee)</p>
-                  <h2 id="pay-form-heading" class="wizard-heading" tabindex="-1">Pay &amp; Submit Screenshot / Transaction History</h2>
+                  <h2 id="pay-form-heading" class="wizard-heading" tabindex="-1">UPI Payment &amp; Transaction Proof</h2>
                 </div>
                 <div class="ref-chip">
                   <span>Reference ID</span>
@@ -427,17 +408,10 @@
                 </div>
               </div>
 
-              <div id="contingent-negotiate-box" class="negotiate-banner" hidden>
-                <h4>Contingent Package Negotiation</h4>
-                <p class="hint" style="margin:0 0 0.55rem 0;">
-                  Standard total calculated: <strong id="cont-std-total-note">₹0</strong>. Call <strong>Darshan A S (+91 77950 54898)</strong> or <strong>Kavana S (+91 97311 53170)</strong> to negotiate your college contingent rate, then enter the agreed amount below to update your UPI QR and upload the payment screenshot.
-                </p>
-              </div>
-
               <div class="upi-stage-grid">
                 <div class="upi-qr-card">
                   <div class="upi-amount-banner">
-                    <span id="pay-amount-label">Amount Payable</span>
+                    <span id="pay-amount-label">Total Payable</span>
                     <strong id="pay-amount-display">₹0</strong>
                   </div>
                   <div class="qr-frame" id="upi-qr-wrapper">
@@ -454,8 +428,8 @@
 
                 <div class="proof-inputs-col">
                   <div class="field">
-                    <label for="pay-claimed-amt">Amount Transferred / Negotiated Amount (₹) <span class="req">*</span></label>
-                    <span id="hint-claimed" class="hint">Edit this if you agreed a negotiated contingent fee with organizers — the UPI QR updates automatically.</span>
+                    <label for="pay-claimed-amt">Amount Transferred (₹) <span class="req">*</span></label>
+                    <span id="hint-claimed" class="hint">Enter the exact rupee amount transferred via UPI (the QR updates automatically).</span>
                     <input type="number" id="pay-claimed-amt" name="claimed_amount" min="0" step="1" required aria-describedby="hint-claimed">
                   </div>
 
@@ -469,16 +443,16 @@
                   <div class="bulk-toggle-box">
                     <label class="checkbox-inline" for="pay-is-bulk">
                       <input type="checkbox" id="pay-is-bulk" name="is_bulk_payment">
-                      <span><strong>Bulk / Negotiated Transfer</strong></span>
+                      <span><strong>Combined / Bulk Transfer</strong> (multiple teams covered in one payment)</span>
                     </label>
                     <div id="bulk-note-wrap" class="field" hidden style="margin-block-end:0;">
-                      <label for="pay-bulk-note">Coordinator Spoken To / Negotiation Note <span class="req">*</span></label>
-                      <input type="text" id="pay-bulk-note" name="bulk_note" maxlength="240" placeholder="e.g., Spoke to Darshan · 6 teams contingent agreed ₹2,800">
+                      <label for="pay-bulk-note">Coordinator / Transfer Reference Note <span class="req">*</span></label>
+                      <input type="text" id="pay-bulk-note" name="bulk_note" maxlength="240" placeholder="e.g., Combined transfer for St. Aloysius Contingent">
                     </div>
                   </div>
 
                   <div class="field">
-                    <label for="pay-screenshot">Payment Screenshot / Transaction History <span id="shot-req-label" class="optional-tag">(Recommended, max 2 MB)</span></label>
+                    <label for="pay-screenshot">Payment Screenshot / Transaction History <span class="optional-tag">(Recommended, max 2 MB)</span></label>
                     <input type="file" id="pay-screenshot" accept="image/png,image/jpeg,image/webp">
                     <div id="screenshot-preview-wrap" class="shot-preview" hidden>
                       <img id="screenshot-preview-img" src="" alt="Uploaded payment screenshot preview" width="84" height="84">
@@ -486,10 +460,10 @@
                     </div>
                   </div>
 
-                  <div id="stage2-error-summary" class="inline-alert inline-alert--error" hidden role="alert"></div>
+                  <div id="stage2-error-summary" class="inline-alert inline-alert--error" hidden role="alert" tabindex="-1"></div>
 
                   <div class="wizard-actions wizard-actions--split">
-                    <button type="button" id="back-to-stage1-btn" class="btn btn-ghost">← Edit Details</button>
+                    <button type="button" id="back-to-stage1-btn" class="btn btn-ghost">← Back to Edit Details</button>
                     <button type="submit" id="submit-proof-btn" class="btn btn-fire btn-lg">Submit Payment Proof →</button>
                   </div>
                 </div>
@@ -518,9 +492,39 @@
               </ol>
 
               <div class="wizard-actions">
-                <a id="track-this-reg-link" href="/track" class="btn btn-fire">Check Verification Status →</a>
+                <a id="track-this-reg-link" href="/track" class="btn btn-fire">Check Registration Status →</a>
                 <button type="button" id="register-another-btn" class="btn btn-secondary">Register Another Arena / Contingent</button>
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ENQUIRY & SUPPORT DESK (MOVED CLEANLY BELOW REGISTRATION FORM) -->
+    <section class="section section-tight priority-enquiry-band" aria-label="Registration Support and Contingent Enquiries">
+      <div class="container priority-enquiry-shell">
+        <div>
+          <p class="section-kicker">Need Help With Contingent or Registration?</p>
+          <p style="margin:0;color:var(--ink-700);font-size:0.95rem;">
+            Have questions about team rules, bulk college delegations, or UPI payment confirmation? Reach our organizers directly:
+          </p>
+        </div>
+        <div class="enquiry-cards-grid">
+          <div class="enquiry-person-card">
+            <span>Contingent &amp; General Desk</span>
+            <strong>Darshan A S</strong>
+            <div class="enquiry-actions">
+              <a href="tel:+917795054898" class="btn-tiny">+91 77950 54898</a>
+              <a href="https://wa.me/917795054898" target="_blank" rel="noopener noreferrer" class="btn-tiny">WhatsApp</a>
+            </div>
+          </div>
+          <div class="enquiry-person-card">
+            <span>Contingent &amp; General Desk</span>
+            <strong>Kavana S</strong>
+            <div class="enquiry-actions">
+              <a href="tel:+919731153170" class="btn-tiny">+91 97311 53170</a>
+              <a href="https://wa.me/919731153170" target="_blank" rel="noopener noreferrer" class="btn-tiny">WhatsApp</a>
             </div>
           </div>
         </div>
@@ -530,7 +534,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p><strong>NAISSANCE 2027 — IGNITE: Beyond Business</strong> · SDM Institute for Management Development (SDMIMD), Mysuru</p>
+      <p><strong>NAISSANCE 2027 — the IGNITE: Beyond Business</strong> · SDM Institute for Management Development (SDMIMD), Mysuru</p>
       <p class="footer-meta">5th – 6th February 2027 · Reporting 8:30 AM · <a href="/track">Check Registration Status</a></p>
     </div>
   </footer>

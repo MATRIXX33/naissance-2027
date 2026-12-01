@@ -72,13 +72,29 @@
     <section id="admin-dashboard-view" class="section" hidden>
       <div class="section-head" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem;">
         <div>
-          <p class="section-kicker">Option 2 Live Verification &amp; Operations</p>
-          <h1>NAISSANCE 2027 Command Desk</h1>
+          <p class="section-kicker">NAISSANCE 2027 — the IGNITE: Beyond Business</p>
+          <h1>Organizer Command Desk</h1>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
           <button type="button" id="refresh-dash-btn" class="btn btn-secondary">Refresh</button>
-          <a id="export-teams-link" href="/api/admin/export-teams.csv" class="btn btn-fire">Team-Wise CSV</a>
-          <a id="export-participants-link" href="/api/admin/export-participants.csv" class="btn btn-secondary">Participant-Wise CSV</a>
+        </div>
+      </div>
+
+      <!-- SEPARATE EXCEL & CSV DOWNLOADS PER CATEGORY (PG · UG · CONTINGENT · PARTICIPANTS) -->
+      <div class="admin-panel" style="margin-block-end:1.5rem;padding:1rem 1.25rem;">
+        <p class="section-kicker" style="margin-block-end:0.65rem;">Separate Category Exports (Excel &amp; CSV · Respects Status Filter)</p>
+        <div style="display:flex;flex-wrap:wrap;gap:0.55rem 0.75rem;align-items:center;">
+          <a id="export-pg-csv" href="/api/admin/export-teams.csv?category=PG&format=csv" class="btn-tiny">PG Teams (CSV)</a>
+          <a id="export-pg-xls" href="/api/admin/export-teams.csv?category=PG&format=xls" class="btn btn-fire" style="min-block-size:38px;padding:0.4rem 0.9rem;font-size:0.82rem;">PG Teams (Excel)</a>
+
+          <a id="export-ug-csv" href="/api/admin/export-teams.csv?category=UG&format=csv" class="btn-tiny">UG Teams (CSV)</a>
+          <a id="export-ug-xls" href="/api/admin/export-teams.csv?category=UG&format=xls" class="btn btn-fire" style="min-block-size:38px;padding:0.4rem 0.9rem;font-size:0.82rem;">UG Teams (Excel)</a>
+
+          <a id="export-cont-csv" href="/api/admin/export-teams.csv?category=CONTINGENT&format=csv" class="btn-tiny">Contingent Orders (CSV)</a>
+          <a id="export-cont-xls" href="/api/admin/export-teams.csv?category=CONTINGENT&format=xls" class="btn btn-fire" style="min-block-size:38px;padding:0.4rem 0.9rem;font-size:0.82rem;">Contingent Orders (Excel)</a>
+
+          <a id="export-participants-csv" href="/api/admin/export-participants.csv?format=csv" class="btn-tiny">All Participants (CSV)</a>
+          <a id="export-participants-xls" href="/api/admin/export-participants.csv?format=xls" class="btn btn-secondary" style="min-block-size:38px;padding:0.4rem 0.9rem;font-size:0.82rem;">All Participants (Excel)</a>
         </div>
       </div>
 
@@ -109,6 +125,12 @@
               <option value="PAID">Verified &amp; Paid</option>
               <option value="REJECTED">Rejected</option>
               <option value="ALL">All Submissions</option>
+            </select>
+            <select id="q-category-filter" aria-label="Filter by category" style="inline-size:auto;min-inline-size:170px;">
+              <option value="ALL">All Categories</option>
+              <option value="PG">PG Only</option>
+              <option value="UG">UG Only</option>
+              <option value="CONTINGENT">Contingent Bulk</option>
             </select>
             <select id="q-event-filter" aria-label="Filter by event" style="inline-size:auto;min-inline-size:210px;">
               <option value="ALL">All Arenas</option>

@@ -19,6 +19,7 @@ import {
   syncToAppsScript,
   extractBankCsvMatches,
   toCsvCell,
+  buildExcelXls,
 } from './lib/services.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -252,6 +253,7 @@ export function createAppServer(options = {}) {
         }
 
         const resolvedItems = [];
+        const contingentMembers = [];
         let standardTotal = 0;
         let totalTeams = 0;
 
@@ -271,6 +273,49 @@ export function createAppServer(options = {}) {
               error: `${ev.name} is PG-only. Switch Contingent Type to "PG" or "Mixed (UG & PG)".`,
             });
           }
+
+          const validatedTeams = [];
+          if (Array.isArray(item.teams) && item.teams.length > 0) {
+            if (item.teams.length !== teamCount) {
+              return sendJson(res, 400, { ok: false, error: `Please complete all ${teamCount} team(s) for ${ev.name}.` });
+            }
+            for (let tIdx = 0; tIdx < item.teams.length; tIdx++) {
+              const tObj = item.teams[tIdx] || {};
+              const tName = String(tObj.team_name || '').trim() || `${teamName} - ${ev.name} #${tIdx + 1}`;
+              const tMembers = Array.isArray(tObj.members) ? tObj.members : [];
+              const tLeaderIdx = Number.parseInt(tObj.leader_index, 10) || 0;
+              if (tMembers.length < ev.min_members || tMembers.length > ev.max_members) {
+                return sendJson(res, 400, {
+                  ok: false,
+                  error: `${ev.name} Team #${tIdx + 1} requires ${ev.min_members}${ev.min_members === ev.max_members ? '' : `–${ev.max_members}`} member(s).`,
+                });
+              }
+              const cleaned = [];
+              for (let mIdx = 0; mIdx < tMembers.length; mIdx++) {
+                const mName = String(tMembers[mIdx]?.name || '').trim();
+                const mYear = String(tMembers[mIdx]?.college_year || '').trim();
+                if (mName.length < 2 || !mYear) {
+                  return sendJson(res, 400, {
+                    ok: false,
+                    error: `Enter full name and college year for ${ev.name} Team #${tIdx + 1} Member #${mIdx + 1}.`,
+                  });
+                }
+                const isLead = mIdx === tLeaderIdx ? 1 : 0;
+                cleaned.push({ name: mName, college_year: mYear, is_leader: isLead });
+                contingentMembers.push({
+                  member_order: contingentMembers.length + 1,
+                  name: mName,
+                  college_year: `[${ev.name} · ${tName}] ${mYear}`,
+                  is_leader: isLead,
+                });
+              }
+              if (cleaned.filter((m) => m.is_leader === 1).length !== 1) {
+                return sendJson(res, 400, { ok: false, error: `Select one Team Leader for ${ev.name} Team #${tIdx + 1}.` });
+              }
+              validatedTeams.push({ team_name: tName, members: cleaned });
+            }
+          }
+
           const subtotal = ev.team_fee * teamCount;
           standardTotal += subtotal;
           totalTeams += teamCount;
@@ -281,9 +326,11 @@ export function createAppServer(options = {}) {
             team_fee: ev.team_fee,
             team_count: teamCount,
             subtotal,
+            teams: validatedTeams,
           });
         }
 
+        const totalMembersCount = contingentMembers.length || totalTeams;
         const summaryName = `CONTINGENT (${resolvedItems.length} Arena${resolvedItems.length > 1 ? 's' : ''} · ${totalTeams} Team${totalTeams > 1 ? 's' : ''}): ${resolvedItems
           .map((x) => `${x.event_name} ×${x.team_count}`)
           .join(', ')}`.slice(0, 220);
@@ -309,7 +356,7 @@ export function createAppServer(options = {}) {
             email,
             collegeName,
             degreeLevel,
-            totalTeams,
+            totalMembersCount,
             standardTotal,
             standardTotal,
             delegationNotes,
@@ -319,9 +366,16 @@ export function createAppServer(options = {}) {
           );
 
         const regId = info.lastInsertRowid;
-        db.prepare(
-          'INSERT INTO team_members (registration_id, member_order, name, college_year, is_leader) VALUES (?, 1, ?, ?, 1)',
-        ).run(regId, contactName, `${degreeLevel} Contingent Head (${totalTeams} teams)`);
+        const insertMember = db.prepare(
+          'INSERT INTO team_members (registration_id, member_order, name, college_year, is_leader) VALUES (?, ?, ?, ?, ?)',
+        );
+        if (contingentMembers.length > 0) {
+          for (const m of contingentMembers) {
+            insertMember.run(regId, m.member_order, m.name, m.college_year, m.is_leader);
+          }
+        } else {
+          insertMember.run(regId, 1, contactName, `${degreeLevel} Contingent Head (${totalTeams} teams)`, 1);
+        }
 
         const settings = getSettingsMap(db);
         const upiUri = buildUpiUri({
@@ -879,6 +933,9 @@ export function createAppServer(options = {}) {
         if ((pathname === '/api/admin/export-teams.csv' || pathname === '/api/admin/export.csv') && req.method === 'GET') {
           const statusFilter = reqUrl.searchParams.get('status');
           const eventFilter = reqUrl.searchParams.get('eventId');
+          const catFilter = String(reqUrl.searchParams.get('category') || 'ALL').toUpperCase();
+          const fmt = String(reqUrl.searchParams.get('format') || 'csv').toLowerCase();
+
           let query = `SELECT * FROM registrations WHERE payment_status != 'DRAFT'`;
           const params = [];
           if (statusFilter && statusFilter !== 'ALL') {
@@ -889,33 +946,74 @@ export function createAppServer(options = {}) {
             query += ' AND event_id = ?';
             params.push(eventFilter);
           }
+          if (catFilter === 'PG') {
+            query += ` AND registration_type != 'CONTINGENT' AND degree_level = 'PG'`;
+          } else if (catFilter === 'UG') {
+            query += ` AND registration_type != 'CONTINGENT' AND degree_level = 'UG'`;
+          } else if (catFilter === 'CONTINGENT') {
+            query += ` AND registration_type = 'CONTINGENT'`;
+          }
           query += ' ORDER BY created_at DESC';
 
           const rows = db.prepare(query).all(...params);
-          const header = [
-            'Ref ID', 'Payment Status', 'Event Name', 'Team Name', 'College', 'Degree',
-            'Primary Contact Name', 'Phone', 'Email', 'Member Count', 'Team Leader',
-            'Member 1 Name', 'Member 1 Year',
-            'Member 2 Name', 'Member 2 Year',
-            'Member 3 Name', 'Member 3 Year',
-            'Member 4 Name', 'Member 4 Year',
-            'Member 5 Name', 'Member 5 Year',
-            'Member 6 Name', 'Member 6 Year',
-            'Standard Fee (INR)', 'Paid / Claimed Amount (INR)', 'UTR Number',
-            'Bulk Payment', 'Bulk / Admin Note', 'Entry Token', 'Checked In', 'Submitted At', 'Approved At',
-          ];
-          const csvLines = [header.map(toCsvCell).join(',')];
+          const header =
+            catFilter === 'CONTINGENT'
+              ? [
+                  'Ref ID', 'Payment Status', 'Delegation Track', 'Contingent Name', 'College',
+                  'Contingent Head', 'Phone', 'Email', 'Total Participants', 'Selected Events',
+                  'Teams & Members Breakdown', 'Standard Fee (INR)', 'Amount Transferred (INR)',
+                  'UTR Number', 'Transfer Note', 'Checked In', 'Submitted At', 'Approved At',
+                ]
+              : [
+                  'Ref ID', 'Category', 'Payment Status', 'Event Name', 'Team Name', 'College', 'Degree',
+                  'Primary Contact Name', 'Phone', 'Email', 'Member Count', 'Team Leader',
+                  'Member 1 Name', 'Member 1 Year',
+                  'Member 2 Name', 'Member 2 Year',
+                  'Member 3 Name', 'Member 3 Year',
+                  'Member 4 Name', 'Member 4 Year',
+                  'Member 5 Name', 'Member 5 Year',
+                  'Member 6 Name', 'Member 6 Year',
+                  'Standard Fee (INR)', 'Amount Transferred (INR)', 'UTR Number',
+                  'Bulk Transfer', 'Notes', 'Entry Token', 'Checked In', 'Submitted At', 'Approved At',
+                ];
+
+          const dataRows = [];
           for (const row of rows) {
             const full = getRegistrationWithMembers(db, row);
-            const leader = full.members.find((m) => m.is_leader) || full.members[0];
-            const memberCols = [];
-            for (let i = 0; i < 6; i++) {
-              memberCols.push(full.members[i] ? full.members[i].name : '');
-              memberCols.push(full.members[i] ? full.members[i].college_year : '');
-            }
-            csvLines.push(
-              [
+            if (catFilter === 'CONTINGENT') {
+              const rosterStr = full.members
+                .map((m, idx) => `${idx + 1}. ${m.name} [${m.college_year}]${m.is_leader ? ' (Leader)' : ''}`)
+                .join(' | ');
+              dataRows.push([
                 full.ref_id,
+                full.payment_status,
+                full.degree_level,
+                full.team_name,
+                full.college_name,
+                full.contact_name,
+                full.phone,
+                full.email,
+                full.member_count,
+                full.event_name,
+                rosterStr,
+                full.standard_fee,
+                full.claimed_amount ?? full.expected_amount,
+                full.utr_number || '',
+                [full.bulk_note, full.admin_note].filter(Boolean).join(' / '),
+                full.checked_in ? 'YES' : 'NO',
+                full.created_at,
+                full.approved_at || '',
+              ]);
+            } else {
+              const leader = full.members.find((m) => m.is_leader) || full.members[0];
+              const memberCols = [];
+              for (let i = 0; i < 6; i++) {
+                memberCols.push(full.members[i] ? full.members[i].name : '');
+                memberCols.push(full.members[i] ? full.members[i].college_year : '');
+              }
+              dataRows.push([
+                full.ref_id,
+                full.registration_type === 'CONTINGENT' ? 'CONTINGENT' : full.degree_level,
                 full.payment_status,
                 full.event_name,
                 full.team_name,
@@ -936,22 +1034,34 @@ export function createAppServer(options = {}) {
                 full.checked_in ? 'YES' : 'NO',
                 full.created_at,
                 full.approved_at || '',
-              ]
-                .map(toCsvCell)
-                .join(','),
-            );
+              ]);
+            }
           }
+
+          const prefix = catFilter === 'ALL' ? 'NAISSANCE-2027-Teams' : `NAISSANCE-2027-${catFilter}`;
+          if (fmt === 'xls') {
+            res.writeHead(200, {
+              'Content-Type': 'application/vnd.ms-excel; charset=utf-8',
+              'Content-Disposition': `attachment; filename="${prefix}.xls"`,
+            });
+            res.end(buildExcelXls(catFilter === 'ALL' ? 'All Registrations' : `${catFilter} Registrations`, header, dataRows));
+            return;
+          }
+          const csvLines = [header.map(toCsvCell).join(','), ...dataRows.map((r) => r.map(toCsvCell).join(','))];
           res.writeHead(200, {
             'Content-Type': 'text/csv; charset=utf-8',
-            'Content-Disposition': 'attachment; filename="NAISSANCE-2027-Teams.csv"',
+            'Content-Disposition': `attachment; filename="${prefix}.csv"`,
           });
-          res.end(csvLines.join('\r\n'));
+          res.end('\uFEFF' + csvLines.join('\r\n'));
           return;
         }
 
         if (pathname === '/api/admin/export-participants.csv' && req.method === 'GET') {
           const statusFilter = reqUrl.searchParams.get('status');
           const eventFilter = reqUrl.searchParams.get('eventId');
+          const catFilter = String(reqUrl.searchParams.get('category') || 'ALL').toUpperCase();
+          const fmt = String(reqUrl.searchParams.get('format') || 'csv').toLowerCase();
+
           let query = `SELECT * FROM registrations WHERE payment_status != 'DRAFT'`;
           const params = [];
           if (statusFilter && statusFilter !== 'ALL') {
@@ -962,45 +1072,61 @@ export function createAppServer(options = {}) {
             query += ' AND event_id = ?';
             params.push(eventFilter);
           }
+          if (catFilter === 'PG') {
+            query += ` AND registration_type != 'CONTINGENT' AND degree_level = 'PG'`;
+          } else if (catFilter === 'UG') {
+            query += ` AND registration_type != 'CONTINGENT' AND degree_level = 'UG'`;
+          } else if (catFilter === 'CONTINGENT') {
+            query += ` AND registration_type = 'CONTINGENT'`;
+          }
           query += ' ORDER BY created_at DESC';
 
           const rows = db.prepare(query).all(...params);
           const header = [
-            'Ref ID', 'Payment Status', 'Event Name', 'Team Name', 'Participant #',
-            'Participant Name', 'College Year', 'Role', 'College', 'Degree',
+            'Ref ID', 'Category', 'Payment Status', 'Event Name', 'Team Name', 'Participant #',
+            'Participant Name', 'College Year / Roster', 'Role', 'College', 'Degree',
             'Primary Contact Phone', 'Primary Contact Email', 'Checked In', 'Submitted At',
           ];
-          const csvLines = [header.map(toCsvCell).join(',')];
+          const dataRows = [];
           for (const row of rows) {
             const full = getRegistrationWithMembers(db, row);
+            const cat = full.registration_type === 'CONTINGENT' ? 'CONTINGENT' : full.degree_level;
             full.members.forEach((m, idx) => {
-              csvLines.push(
-                [
-                  full.ref_id,
-                  full.payment_status,
-                  full.event_name,
-                  full.team_name,
-                  idx + 1,
-                  m.name,
-                  m.college_year,
-                  m.is_leader ? 'TEAM LEADER' : 'MEMBER',
-                  full.college_name,
-                  full.degree_level,
-                  full.phone,
-                  full.email,
-                  full.checked_in ? 'YES' : 'NO',
-                  full.created_at,
-                ]
-                  .map(toCsvCell)
-                  .join(','),
-              );
+              dataRows.push([
+                full.ref_id,
+                cat,
+                full.payment_status,
+                full.event_name,
+                full.team_name,
+                idx + 1,
+                m.name,
+                m.college_year,
+                m.is_leader ? 'TEAM LEADER' : 'MEMBER',
+                full.college_name,
+                full.degree_level,
+                full.phone,
+                full.email,
+                full.checked_in ? 'YES' : 'NO',
+                full.created_at,
+              ]);
             });
           }
+
+          const prefix = catFilter === 'ALL' ? 'NAISSANCE-2027-Participants' : `NAISSANCE-2027-${catFilter}-Participants`;
+          if (fmt === 'xls') {
+            res.writeHead(200, {
+              'Content-Type': 'application/vnd.ms-excel; charset=utf-8',
+              'Content-Disposition': `attachment; filename="${prefix}.xls"`,
+            });
+            res.end(buildExcelXls('Participants', header, dataRows));
+            return;
+          }
+          const csvLines = [header.map(toCsvCell).join(','), ...dataRows.map((r) => r.map(toCsvCell).join(','))];
           res.writeHead(200, {
             'Content-Type': 'text/csv; charset=utf-8',
-            'Content-Disposition': 'attachment; filename="NAISSANCE-2027-Participants.csv"',
+            'Content-Disposition': `attachment; filename="${prefix}.csv"`,
           });
-          res.end(csvLines.join('\r\n'));
+          res.end('\uFEFF' + csvLines.join('\r\n'));
           return;
         }
 

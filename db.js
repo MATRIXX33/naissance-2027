@@ -162,7 +162,7 @@ export const SEED_EVENTS = [
     prize_third_runner: 0,
     prize_summary: '₹16,000 Winner · ₹13,000 Runner · ₹11,000 2nd Runner',
     coordinators: [
-      { name: 'Shreya Gupta', phone: '+91 8250263446' },
+      { name: 'Utkarsh', phone: '+91 60020 70942' },
       { name: 'Kushal M', phone: '+91 9036727962' },
     ],
     max_slots: 50,
@@ -427,7 +427,7 @@ export function initDatabase(dbPath = DEFAULT_DB_PATH, configDefaults = {}) {
     upi_vpa: configDefaults.upiVpa || 'naissance2027@sdmimd',
     upi_payee_name: configDefaults.upiPayeeName || 'SDMIMD NAISSANCE 2027',
     fest_title: 'NAISSANCE 2027',
-    fest_theme: 'IGNITE: Beyond Business',
+    fest_theme: 'the IGNITE: Beyond Business',
     fest_dates: '5th – 6th February 2027',
     registration_deadline: '5th February 2027',
     reporting_time: '8:30 AM IST',

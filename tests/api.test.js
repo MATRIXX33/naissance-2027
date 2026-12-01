@@ -26,6 +26,7 @@ async function startHarness() {
   return {
     baseUrl,
     cleanup: async () => {
+      server.closeAllConnections?.();
       await new Promise((resolve) => server.close(resolve));
       server.db.close();
       fs.rmSync(dir, { recursive: true, force: true });
@@ -237,7 +238,7 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
     assert.ok(teamsCsv.includes('Phoenix Strategists'));
 
     const partCsv = await (await fetch(`${baseUrl}/api/admin/export-participants.csv`, { headers: { Cookie: cookie } })).text();
-    assert.ok(partCsv.includes('Participant Name,College Year,Role'));
+    assert.ok(partCsv.includes('Participant Name,College Year / Roster,Role'));
     assert.ok(partCsv.includes('Sneha Rao'));
     assert.ok(partCsv.includes('TEAM LEADER'));
 
@@ -247,16 +248,30 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
     assert.equal(dash.kpis.verified_revenue, 750);
     assert.equal(dash.outbox.length, 1);
 
-    // 13. Subpage clean URLs work seamlessly and public header has no Admin/pause links
+    // 13. Subpage clean URLs, IGNYX coordinator, zero forbidden text & the IGNITE branding
+    const ignyxEv = boot.events.find((x) => x.id === 'ignyx');
+    assert.equal(ignyxEv.coordinators[0].name, 'Utkarsh');
+    assert.equal(ignyxEv.coordinators[0].phone, '+91 60020 70942');
+
     for (const p of ['/', '/theme', '/arenas', '/register', '/rules', '/track']) {
       const pageResp = await fetch(`${baseUrl}${p}`);
       assert.equal(pageResp.status, 200, `Expected 200 on ${p}`);
       const html = await pageResp.text();
       assert.ok(!html.includes('motion-toggle'), `Pause button should be removed on ${p}`);
       assert.ok(!html.includes('admin.html'), `Public page ${p} must not expose Admin link`);
+      assert.ok(!html.includes('add-calendar-btn'), `Add Dates ICS should be removed on ${p}`);
+      assert.ok(!html.includes('Confirmed Teams'), `Confirmed Teams should be removed on ${p}`);
+      assert.ok(!/negotiat/i.test(html), `Negotiated wording should be removed on ${p}`);
+      assert.ok(html.includes('the IGNITE:'), `Branding should say the IGNITE on ${p}`);
     }
 
-    // 14. Contingent Bulk Order initiation, dynamic negotiated UPI QR, submission & verification
+    // Check all 12 static event artwork files exist
+    for (const ev of boot.events) {
+      const artResp = await fetch(`${baseUrl}/assets/events/${ev.id}.jpg`);
+      assert.equal(artResp.status, 200, `Missing static event banner for ${ev.id}`);
+    }
+
+    // 14. Contingent Bulk Order initiation with per-team members + leaders, UPI QR, submission & verification
     const contUgFail = await fetch(`${baseUrl}/api/registrations/contingent/initiate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -284,8 +299,39 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
           degree_level: 'MIXED',
           delegation_notes: '1 ignis team + 2 aureon teams',
           selected_events: [
-            { event_id: 'ignis', team_count: 1 },
-            { event_id: 'aureon', team_count: 2 },
+            {
+              event_id: 'ignis',
+              team_count: 1,
+              teams: [
+                {
+                  team_name: 'Aloysius Ignis Solo',
+                  leader_index: 0,
+                  members: [{ name: 'Nikhil Rao', college_year: '1st Year PG / MBA / PGDM' }],
+                },
+              ],
+            },
+            {
+              event_id: 'aureon',
+              team_count: 2,
+              teams: [
+                {
+                  team_name: 'Aloysius Bulls 1',
+                  leader_index: 1,
+                  members: [
+                    { name: 'Rohan D', college_year: '2nd Year PG / MBA / PGDM' },
+                    { name: 'Meera K', college_year: '2nd Year PG / MBA / PGDM' },
+                  ],
+                },
+                {
+                  team_name: 'Aloysius Bulls 2',
+                  leader_index: 0,
+                  members: [
+                    { name: 'Tara S', college_year: '1st Year PG / MBA / PGDM' },
+                    { name: 'Kabir M', college_year: '1st Year PG / MBA / PGDM' },
+                  ],
+                },
+              ],
+            },
           ],
         }),
       })
@@ -311,7 +357,7 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
           utr_number: 'CONT99887766',
           claimed_amount: 1350,
           is_bulk_payment: true,
-          bulk_note: 'Spoke to Darshan — contingent deal 1350',
+          bulk_note: 'Combined contingent transfer 1350',
         }),
       })
     ).json();
@@ -327,6 +373,19 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
     assert.equal(contApprove.ok, true);
     assert.equal(contApprove.registration.payment_status, 'PAID');
     assert.equal(contApprove.registration.claimed_amount, 1350);
+    assert.equal(contApprove.registration.members.length, 5);
+
+    // 15. Separate Category Downloads (PG, UG, CONTINGENT) in CSV & Excel (.xls)
+    const pgCsv = await (await fetch(`${baseUrl}/api/admin/export-teams.csv?category=PG&format=csv`, { headers: { Cookie: cookie } })).text();
+    assert.ok(pgCsv.includes('Phoenix Strategists'));
+    assert.ok(!pgCsv.includes('Aloysius Contingent'));
+
+    const contXls = await fetch(`${baseUrl}/api/admin/export-teams.csv?category=CONTINGENT&format=xls`, { headers: { Cookie: cookie } });
+    assert.equal(contXls.status, 200);
+    assert.ok(contXls.headers.get('content-type').includes('application/vnd.ms-excel'));
+    const contXlsText = await contXls.text();
+    assert.ok(contXlsText.includes('Aloysius Contingent'));
+    assert.ok(contXlsText.includes('Meera K'));
 
     // Check slot reduction on both ignis (1) and aureon (2)
     const bootAfter = await (await fetch(`${baseUrl}/api/public/bootstrap`)).json();

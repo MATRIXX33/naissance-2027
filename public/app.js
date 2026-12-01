@@ -2,7 +2,6 @@
   'use strict';
 
   const FEST_START_ISO = '2027-02-05T08:30:00+05:30';
-  const FEST_END_ISO = '2027-02-06T18:30:00+05:30';
 
   const state = {
     events: [],
@@ -13,11 +12,13 @@
     currentWizardStep: 1,
     contingentStep: 1,
     contingentCart: new Map(), // event_id -> team_count
+    contingentTeamDrafts: {}, // `${eventId}:${teamIndex}` -> { team_name, member_count, leader_index, members: [] }
     currentDraft: null,
     lastSubmittedContact: '',
     screenshotDataUrl: '',
     memberDrafts: [],
     dialogEventId: null,
+    lastModalOpener: null,
   };
 
   const el = (id) => document.getElementById(id);
@@ -31,6 +32,7 @@
       .replace(/'/g, '&#39;');
 
   const formatInr = (num) => `₹${Number(num || 0).toLocaleString('en-IN')}`;
+  const eventBannerPath = (eventId) => `assets/events/${encodeURIComponent(eventId)}.jpg`;
 
   /* -------------------------------------------------------------------------
      1. Theme & Mobile Navigation Drawer
@@ -67,7 +69,7 @@
   };
 
   /* -------------------------------------------------------------------------
-     2. Continuous Ambient Ember Canvas (Hero Background — No Pause Symbol)
+     2. Continuous Ambient Ember Canvas
      ------------------------------------------------------------------------- */
   const initEmberCanvas = () => {
     const canvas = el('ember-canvas');
@@ -132,7 +134,7 @@
       if (!rafId && isHeroVisible && !document.hidden) rafId = window.requestAnimationFrame(renderFrame);
     };
 
-    canvas.closest('.hero')?.addEventListener(
+    canvas.closest('.hero, .theme-phoenix-card')?.addEventListener(
       'pointermove',
       (e) => {
         const r = canvas.getBoundingClientRect();
@@ -159,7 +161,7 @@
   };
 
   /* -------------------------------------------------------------------------
-     3. GSAP Motion & Interactive Campus Slider
+     3. GSAP Classic Motion & Smooth Campus Slider
      ------------------------------------------------------------------------- */
   const initGsapAnimations = () => {
     if (!window.gsap) return;
@@ -169,16 +171,15 @@
 
     mm.add('(prefers-reduced-motion: no-preference)', () => {
       if (document.querySelector('.hero-wordmark')) {
-        const tl = gsap.timeline({ defaults: { ease: 'expo.out', duration: 0.75 } });
+        const tl = gsap.timeline({ defaults: { ease: 'expo.out', duration: 0.8 } });
         tl.from('.eyebrow-pill', { opacity: 0, y: 14 })
           .from('.hero-year-line', { opacity: 0, y: 16 }, '-=0.55')
-          .from('.hero-wordmark', { opacity: 0, y: 22, scale: 0.97 }, '-=0.58')
+          .from('.hero-wordmark', { opacity: 0, y: 24, scale: 0.97 }, '-=0.58')
           .from('.hero-theme-line', { opacity: 0, y: 14 }, '-=0.55')
           .from('.hero-lead', { opacity: 0, y: 14 }, '-=0.55')
           .from('.hero-metrics-bento .metric-tile', { opacity: 0, y: 12, stagger: 0.06, duration: 0.45 }, '-=0.5')
           .from('.hero-actions .btn', { opacity: 0, y: 12, stagger: 0.07, duration: 0.4 }, '-=0.4')
-          .from('.phoenix-3d-stage', { opacity: 0, scale: 0.96, y: 18, duration: 0.7 }, '-=0.7')
-          .from('.hero-telemetry-card', { opacity: 0, y: 20, duration: 0.65 }, '-=0.55');
+          .from('.hero-telemetry-card', { opacity: 0, y: 22, scale: 0.97, duration: 0.65 }, '-=0.65');
       }
 
       const counterEl = el('prize-counter');
@@ -210,10 +211,17 @@
       });
 
       if (window.ScrollTrigger) {
+        if (document.querySelector('.parallax-bg')) {
+          gsap.to('.parallax-bg', {
+            yPercent: 10,
+            ease: 'none',
+            scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.5 },
+          });
+        }
         gsap.utils.toArray('.js-reveal').forEach((sec) => {
           gsap.from(sec, {
             opacity: 0,
-            y: 18,
+            y: 16,
             duration: 0.48,
             ease: 'power2.out',
             scrollTrigger: { trigger: sec, start: 'top 90%', once: true },
@@ -281,31 +289,39 @@
     slider.addEventListener('focusout', startAuto);
 
     let touchStartX = 0;
-    slider.addEventListener(
-      'touchstart',
-      (e) => {
-        touchStartX = e.changedTouches?.[0]?.clientX || 0;
-        stopAuto();
-      },
-      { passive: true },
-    );
-    slider.addEventListener(
-      'touchend',
-      (e) => {
-        const dx = (e.changedTouches?.[0]?.clientX || 0) - touchStartX;
-        if (Math.abs(dx) > 40) goTo(dx < 0 ? current + 1 : current - 1);
-        startAuto();
-      },
-      { passive: true },
-    );
+    slider.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches?.[0]?.clientX || 0;
+      stopAuto();
+    }, { passive: true });
+    slider.addEventListener('touchend', (e) => {
+      const dx = (e.changedTouches?.[0]?.clientX || 0) - touchStartX;
+      if (Math.abs(dx) > 40) goTo(dx < 0 ? current + 1 : current - 1);
+      startAuto();
+    }, { passive: true });
 
     goTo(0);
     startAuto();
   };
 
   /* -------------------------------------------------------------------------
-     4b. Accessible Inline Validation & Error Summary Helper (ui-ux-pro-max)
+     4. Countdown & Accessible Validation
      ------------------------------------------------------------------------- */
+  const initCountdown = () => {
+    if (!el('cd-days')) return;
+    const targetMs = Date.parse(FEST_START_ISO);
+    const pad = (n) => String(Math.max(0, n)).padStart(2, '0');
+    const tick = () => {
+      const diff = Math.max(0, targetMs - Date.now());
+      const sec = Math.floor(diff / 1000);
+      el('cd-days').textContent = String(Math.floor(sec / 86400));
+      el('cd-hours').textContent = pad(Math.floor((sec % 86400) / 3600));
+      el('cd-mins').textContent = pad(Math.floor((sec % 3600) / 60));
+      el('cd-secs').textContent = pad(sec % 60);
+    };
+    tick();
+    window.setInterval(tick, 1000);
+  };
+
   const initAccessibleValidation = () => {
     const announcer = document.createElement('div');
     announcer.setAttribute('aria-live', 'polite');
@@ -322,9 +338,7 @@
     const linkError = (node, shown) => {
       const errorId = node.dataset?.error;
       if (!errorId) return;
-      const ids = (node.getAttribute('aria-describedby') || '')
-        .split(/\s+/)
-        .filter((id) => id && id !== errorId);
+      const ids = (node.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== errorId);
       if (shown) ids.push(errorId);
       if (ids.length) node.setAttribute('aria-describedby', ids.join(' '));
       else node.removeAttribute('aria-describedby');
@@ -397,55 +411,7 @@
   };
 
   /* -------------------------------------------------------------------------
-     4. Countdown & Calendar (.ics)
-     ------------------------------------------------------------------------- */
-  const initCountdown = () => {
-    if (!el('cd-days')) return;
-    const targetMs = Date.parse(FEST_START_ISO);
-    const pad = (n) => String(Math.max(0, n)).padStart(2, '0');
-    const tick = () => {
-      const diff = Math.max(0, targetMs - Date.now());
-      const sec = Math.floor(diff / 1000);
-      el('cd-days').textContent = String(Math.floor(sec / 86400));
-      el('cd-hours').textContent = pad(Math.floor((sec % 86400) / 3600));
-      el('cd-mins').textContent = pad(Math.floor((sec % 3600) / 60));
-      el('cd-secs').textContent = pad(sec % 60);
-    };
-    tick();
-    window.setInterval(tick, 1000);
-  };
-
-  const downloadCalendarInvite = () => {
-    const stamp = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-    const ics = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//SDMIMD//NAISSANCE 2027//EN',
-      'BEGIN:VEVENT',
-      'UID:naissance-2027@sdmimd.ac.in',
-      `DTSTAMP:${stamp(new Date().toISOString())}`,
-      `DTSTART:${stamp(FEST_START_ISO)}`,
-      `DTEND:${stamp(FEST_END_ISO)}`,
-      'SUMMARY:NAISSANCE 2027 — IGNITE: Beyond Business (SDMIMD Mysuru)',
-      'LOCATION:SDMIMD, No. 1, Chamundi Hill Road, Siddarthanagar Post, Mysuru 570011',
-      'DESCRIPTION:Flagship annual management & cultural fest at SDMIMD Mysuru. Reporting time 8:30 AM.',
-      'END:VEVENT',
-      'END:VCALENDAR',
-    ].join('\r\n');
-
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'NAISSANCE-2027-SDMIMD.ics';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
-
-  /* -------------------------------------------------------------------------
-     5. Event Brief Modal & Whole-Card Clickable Grid (12 Unique Animations)
+     5. Event Brief Modal & Whole-Card Static 2D Art Grid (Zero Availability)
      ------------------------------------------------------------------------- */
   const initEventDialog = () => {
     const dialog = el('event-dialog');
@@ -464,8 +430,6 @@
     }
 
     dialog.addEventListener('close', () => {
-      const c = el('dlg-theme-canvas');
-      if (c && c._naissanceCleanup) c._naissanceCleanup();
       dialog.returnValue = '';
       if (state.lastModalOpener?.focus) {
         state.lastModalOpener.focus();
@@ -476,7 +440,7 @@
     el('dlg-register-btn')?.addEventListener('click', () => {
       const id = state.dialogEventId;
       dialog.close();
-      if (id) window.location.href = `/register?event=${encodeURIComponent(id)}`;
+      if (id) window.location.href = `/register?event=${encodeURIComponent(id)}#register`;
     });
   };
 
@@ -488,6 +452,8 @@
     state.lastModalOpener = document.activeElement;
     state.dialogEventId = ev.id;
     const isMgmt = ev.category === 'management';
+    el('dlg-banner-img').src = eventBannerPath(ev.id);
+    el('dlg-banner-img').alt = `${ev.name} — ${ev.subtitle}`;
     el('dlg-badge').textContent = isMgmt ? 'Management Arena · PG Exclusive' : 'Extra-Curricular Arena · UG & PG · Day 1';
     el('dlg-title').textContent = `${ev.name} — ${ev.subtitle}`;
     el('dlg-tagline').textContent = ev.tagline;
@@ -522,9 +488,9 @@
       .join('');
 
     const regBtn = el('dlg-register-btn');
-    if (!ev.is_open || ev.slots_remaining <= 0) {
+    if (!ev.is_open) {
       regBtn.disabled = true;
-      regBtn.textContent = ev.is_open ? 'Slots Full' : 'Registration Closed';
+      regBtn.textContent = 'Registration Closed';
     } else {
       regBtn.disabled = false;
       regBtn.textContent = `Register in ${ev.name} →`;
@@ -532,11 +498,6 @@
 
     dialog.showModal();
     dialog.querySelector('.dialog-close')?.focus();
-
-    const dlgCanvas = el('dlg-theme-canvas');
-    if (dlgCanvas && window.NaissanceVisuals) {
-      window.requestAnimationFrame(() => window.NaissanceVisuals.mountEventVisual(dlgCanvas, ev.id));
-    }
   };
 
   const renderEventsGrid = () => {
@@ -561,21 +522,19 @@
     grid.innerHTML = filtered
       .map((ev) => {
         const isMgmt = ev.category === 'management';
-        const themeTag = window.NaissanceVisuals?.getThemeLabel(ev.id) || ev.subtitle;
         const teamLabel =
           ev.min_members === ev.max_members
             ? ev.min_members === 1
               ? 'Individual (1)'
               : `${ev.min_members} Members`
             : `${ev.min_members}–${ev.max_members} Members`;
-        const closed = !ev.is_open || ev.slots_remaining <= 0;
+        const closed = !ev.is_open;
 
         return `
         <article class="event-card" data-event-id="${escapeHtml(ev.id)}">
           <div class="card-art-strip">
-            <canvas class="card-theme-canvas" data-visual-id="${escapeHtml(ev.id)}"></canvas>
+            <img src="${eventBannerPath(ev.id)}" alt="" width="640" height="360" loading="lazy" class="card-art-img">
             <div class="card-art-scrim"></div>
-            <span class="card-theme-label">${escapeHtml(themeTag)}</span>
             <span class="badge ${isMgmt ? 'badge--mgmt' : 'badge--extra'}">
               ${isMgmt ? 'PG · Management' : 'UG & PG · Day 1'}
             </span>
@@ -594,9 +553,7 @@
           <div class="event-meta-list">
             <div class="event-meta-row"><span>Team Size</span><strong>${teamLabel}</strong></div>
             <div class="event-meta-row"><span>Prize Pool</span><strong>${escapeHtml(ev.prize_summary)}</strong></div>
-            <div class="event-meta-row"><span>Availability</span><strong>${
-              closed ? 'Closed' : `${ev.slots_remaining} / ${ev.max_slots} left`
-            }</strong></div>
+            <div class="event-meta-row"><span>Schedule</span><strong>${escapeHtml(ev.day_label)}</strong></div>
           </div>
 
           <div class="event-card-actions">
@@ -610,18 +567,11 @@
       .join('');
 
     grid.querySelectorAll('.event-card').forEach((card) => {
-      const evId = card.dataset.eventId;
-
       card.addEventListener('pointermove', (e) => {
         const r = card.getBoundingClientRect();
         card.style.setProperty('--spot-x', `${e.clientX - r.left}px`);
         card.style.setProperty('--spot-y', `${e.clientY - r.top}px`);
       });
-
-      const canvas = card.querySelector('.card-theme-canvas');
-      if (canvas && window.NaissanceVisuals) {
-        window.NaissanceVisuals.mountEventVisual(canvas, evId);
-      }
     });
 
     grid.querySelectorAll('.js-view-event').forEach((btn) =>
@@ -631,13 +581,13 @@
     grid.querySelectorAll('.js-pick-event').forEach((btn) =>
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        window.location.href = `/register?event=${encodeURIComponent(btn.dataset.eventId)}`;
+        window.location.href = `/register?event=${encodeURIComponent(btn.dataset.eventId)}#register`;
       }),
     );
   };
 
   /* -------------------------------------------------------------------------
-     6. Registration Page (PG · UG · CONTINGENT Bulk Delegation)
+     6. Registration Page (PG · UG · CONTINGENT with Free Steps & Per-Team Roster)
      ------------------------------------------------------------------------- */
   const getRegistrationMode = () => document.querySelector('input[name="degree_level"]:checked')?.value || 'PG';
 
@@ -654,9 +604,10 @@
     if (isCont) {
       el('sum-specs-team').hidden = true;
       el('live-roster-heading').textContent = 'Selected Contingent Events';
-      el('sum-fee-label').textContent = 'Calculated Total Fee';
+      el('sum-fee-label').textContent = 'Package Total';
       setContingentStep(state.contingentStep);
       renderContingentEventsList();
+      renderContingentTeamRosters();
       updateContingentSummary();
     } else {
       el('sum-specs-team').hidden = false;
@@ -672,9 +623,115 @@
     }
   };
 
-  /* --- Contingent Mode Handlers --- */
+  /* --- Contingent Mode: Multi-Event Cart + Per-Team Members & Leaders --- */
+  const captureContingentTeamDrafts = () => {
+    document.querySelectorAll('.contingent-team-card').forEach((card) => {
+      const key = card.dataset.teamKey;
+      if (!key) return;
+      const tName = card.querySelector('.js-ct-name')?.value || '';
+      const mCount = Number.parseInt(card.querySelector('.js-ct-count')?.value || '1', 10) || 1;
+      const leaderIdx = Number.parseInt(card.querySelector('.js-ct-leader:checked')?.value || '0', 10) || 0;
+      const members = [...card.querySelectorAll('.js-ct-member-row')].map((row) => ({
+        name: row.querySelector('.js-ct-m-name')?.value || '',
+        college_year: row.querySelector('.js-ct-m-year')?.value || '',
+      }));
+      state.contingentTeamDrafts[key] = { team_name: tName, member_count: mCount, leader_index: leaderIdx, members };
+    });
+  };
+
+  const renderContingentTeamRosters = () => {
+    captureContingentTeamDrafts();
+    const container = el('contingent-teams-container');
+    if (!container) return;
+
+    if (state.contingentCart.size === 0) {
+      container.innerHTML = `<div class="inline-alert inline-alert--warn">No events picked yet. Click Step 01 above to pick your contingent arenas.</div>`;
+      return;
+    }
+
+    const track = el('cont-degree-type')?.value || 'MIXED';
+    const yearOpts =
+      track === 'UG'
+        ? ['1st Year UG', '2nd Year UG', '3rd Year UG', '4th Year UG']
+        : track === 'PG'
+          ? ['1st Year PG / MBA / PGDM', '2nd Year PG / MBA / PGDM']
+          : ['1st Year PG / MBA / PGDM', '2nd Year PG / MBA / PGDM', '1st Year UG', '2nd Year UG', '3rd Year UG', '4th Year UG'];
+    const collegeLabel = el('cont-college')?.value?.trim() || 'Contingent';
+
+    let html = '';
+    for (const [evId, teamCount] of state.contingentCart) {
+      const ev = state.events.find((x) => x.id === evId);
+      if (!ev) continue;
+
+      for (let t = 0; t < teamCount; t++) {
+        const key = `${evId}:${t}`;
+        const draft = state.contingentTeamDrafts[key] || {};
+        const count = Math.max(ev.min_members, Math.min(ev.max_members, draft.member_count || ev.min_members));
+        const leaderIdx = (draft.leader_index || 0) < count ? draft.leader_index || 0 : 0;
+        const defaultTeamName = `${collegeLabel} - ${ev.name}${teamCount > 1 ? ` #${t + 1}` : ''}`;
+        const tNameVal = draft.team_name || defaultTeamName;
+
+        let sizeOpts = '';
+        for (let n = ev.min_members; n <= ev.max_members; n++) {
+          sizeOpts += `<option value="${n}" ${n === count ? 'selected' : ''}>${n} ${n === 1 ? 'Participant' : 'Participants'}</option>`;
+        }
+
+        let memberRowsHtml = '';
+        for (let m = 0; m < count; m++) {
+          const mSaved = draft.members?.[m] || {};
+          const yVal = mSaved.college_year || yearOpts[0];
+          const radioName = `ct_leader_${evId}_${t}`;
+          memberRowsHtml += `
+          <div class="member-row js-ct-member-row">
+            <span class="member-badge">#${m + 1}</span>
+            <div class="field" style="margin-block-end:0;">
+              <label for="ct-mn-${key}-${m}">Member Full Name <span class="req">*</span></label>
+              <input type="text" id="ct-mn-${key}-${m}" class="js-ct-m-name" required minlength="2" maxlength="100" value="${escapeHtml(mSaved.name || '')}">
+            </div>
+            <div class="field" style="margin-block-end:0;">
+              <label for="ct-my-${key}-${m}">College Year <span class="req">*</span></label>
+              <select id="ct-my-${key}-${m}" class="js-ct-m-year" required>
+                ${yearOpts.map((y) => `<option value="${escapeHtml(y)}" ${yVal === y ? 'selected' : ''}>${escapeHtml(y)}</option>`).join('')}
+              </select>
+            </div>
+            <label class="leader-pill" for="ct-ld-${key}-${m}">
+              <input type="radio" id="ct-ld-${key}-${m}" name="${escapeHtml(radioName)}" class="js-ct-leader" value="${m}" ${m === leaderIdx ? 'checked' : ''}>
+              <span>Team Leader</span>
+            </label>
+          </div>`;
+        }
+
+        html += `
+        <article class="contingent-team-card" data-team-key="${escapeHtml(key)}" data-ev-id="${escapeHtml(ev.id)}" data-team-idx="${t}">
+          <div class="contingent-team-head">
+            <h4>${escapeHtml(ev.name)} (${escapeHtml(ev.subtitle)})${teamCount > 1 ? ` — Team #${t + 1}` : ''}</h4>
+            <div style="min-inline-size:170px;">
+              <select class="js-ct-count" aria-label="Member count for ${escapeHtml(ev.name)} team ${t + 1}" ${ev.min_members === ev.max_members ? 'disabled' : ''}>
+                ${sizeOpts}
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-block-end:0.35rem;">
+            <label for="ct-tname-${key}">Team Name <span class="req">*</span></label>
+            <input type="text" id="ct-tname-${key}" class="js-ct-name" required minlength="2" maxlength="80" value="${escapeHtml(tNameVal)}">
+          </div>
+          <div class="members-container">${memberRowsHtml}</div>
+        </article>`;
+      }
+    }
+
+    container.innerHTML = html;
+    container.querySelectorAll('.js-ct-count').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        renderContingentTeamRosters();
+      });
+    });
+  };
+
   const setContingentStep = (step) => {
     state.contingentStep = step;
+    if (!el('contingent-form')) return;
+
     el('contingent-form').hidden = step >= 3;
     el('payment-proof-form').hidden = step !== 3;
     el('stage3-confirmation').hidden = step !== 4;
@@ -682,6 +739,7 @@
     if (step <= 2) {
       el('cont-step-1').hidden = step !== 1;
       el('cont-step-2').hidden = step !== 2;
+      if (step === 2) renderContingentTeamRosters();
     }
 
     [1, 2, 3].forEach((n) => {
@@ -703,16 +761,20 @@
       return true;
     });
 
-    // Drop ineligible selections if user switched to UG
     for (const [evId] of state.contingentCart) {
       if (!visible.some((v) => v.id === evId)) state.contingentCart.delete(evId);
     }
 
     container.innerHTML = visible
       .map((ev) => {
-        const closed = !ev.is_open || ev.slots_remaining <= 0;
+        const closed = !ev.is_open;
         const count = state.contingentCart.get(ev.id) || 0;
         const checked = count > 0;
+        const sizeLabel =
+          ev.min_members === ev.max_members
+            ? `${ev.min_members} member${ev.min_members > 1 ? 's' : ''}/team`
+            : `${ev.min_members}–${ev.max_members} members/team`;
+
         return `
         <div class="contingent-event-row ${checked ? 'is-picked' : ''}" data-ev-id="${escapeHtml(ev.id)}">
           <label class="contingent-event-check">
@@ -720,9 +782,7 @@
             <span>
               <strong>${escapeHtml(ev.name)} · ${escapeHtml(ev.subtitle)}</strong>
               <span class="contingent-event-meta">
-                ${ev.eligibility === 'PG' ? 'PG Only' : 'UG & PG'} · ${formatInr(ev.team_fee)} / team · ${
-                  closed ? 'Closed' : `${ev.slots_remaining} slots left`
-                }
+                ${ev.eligibility === 'PG' ? 'PG Only' : 'UG & PG'} · ${sizeLabel} · ${formatInr(ev.team_fee)} / team
               </span>
             </span>
           </label>
@@ -741,6 +801,7 @@
         if (chk.checked) state.contingentCart.set(id, state.contingentCart.get(id) || 1);
         else state.contingentCart.delete(id);
         renderContingentEventsList();
+        renderContingentTeamRosters();
         updateContingentSummary();
       });
     });
@@ -752,6 +813,7 @@
         if (cur <= 1) state.contingentCart.delete(id);
         else state.contingentCart.set(id, cur - 1);
         renderContingentEventsList();
+        renderContingentTeamRosters();
         updateContingentSummary();
       }),
     );
@@ -759,11 +821,10 @@
     container.querySelectorAll('.js-cont-inc').forEach((b) =>
       b.addEventListener('click', () => {
         const id = b.dataset.evId;
-        const ev = state.events.find((x) => x.id === id);
         const cur = state.contingentCart.get(id) || 0;
-        const max = Math.min(20, ev?.slots_remaining || 20);
-        if (cur < max) state.contingentCart.set(id, cur + 1);
+        if (cur < 20) state.contingentCart.set(id, cur + 1);
         renderContingentEventsList();
+        renderContingentTeamRosters();
         updateContingentSummary();
       }),
     );
@@ -791,7 +852,7 @@
     el('sum-category-badge').className = 'badge badge--fee';
     el('sum-category-badge').textContent = 'CONTINGENT BULK ORDER';
     el('sum-event-title').textContent = lines.length ? `${lines.length} Arenas · ${teams} Teams` : 'Pick Contingent Events';
-    el('sum-event-tagline').textContent = 'Bulk delegation fee auto-calculated. Negotiate package directly with organizers.';
+    el('sum-event-tagline').textContent = 'Multi-event college delegation entry under NAISSANCE 2027.';
     el('live-team-name').textContent = el('cont-team-name')?.value?.trim() || el('cont-college')?.value?.trim() || 'Your College Contingent';
     el('live-degree').textContent = `${el('cont-degree-type')?.value || 'MIXED'} BULK`;
     el('sum-final-fee').textContent = formatInr(total);
@@ -800,7 +861,7 @@
     if (list) {
       list.innerHTML = lines.length
         ? lines.map((l) => `<li><span><strong>${escapeHtml(l.name)}</strong> × ${l.count}</span><strong>${formatInr(l.sub)}</strong></li>`).join('')
-        : `<li class="hint">Check one or more events on the right to build your contingent package.</li>`;
+        : `<li class="hint">Check one or more events on Step 01 to build your contingent order.</li>`;
     }
     el('sum-coordinators-box').hidden = true;
   };
@@ -815,7 +876,7 @@
     container.innerHTML = visibleEvents
       .map((ev) => {
         const selected = state.selectedEvent?.id === ev.id;
-        const closed = !ev.is_open || ev.slots_remaining <= 0;
+        const closed = !ev.is_open;
         return `
         <button type="button" class="arena-chip-btn ${selected ? 'is-selected' : ''}" data-event-id="${escapeHtml(ev.id)}" ${
           closed ? 'disabled' : ''
@@ -861,7 +922,7 @@
     el('live-degree').textContent = getRegistrationMode();
 
     if (!rows.length) {
-      list.innerHTML = `<li class="hint">Add your squad in Step 3 to preview members &amp; Team Leader.</li>`;
+      list.innerHTML = `<li class="hint">Add your squad in Step 03 to preview members &amp; Team Leader.</li>`;
       return;
     }
     list.innerHTML = rows
@@ -884,12 +945,11 @@
       el('dossier-banner-img').src = 'assets/arena-management.jpg';
       el('sum-category-badge').textContent = 'Select an Arena';
       el('sum-event-title').textContent = 'No Arena Selected';
-      el('sum-event-tagline').textContent = 'Choose an arena on Step 1.';
+      el('sum-event-tagline').textContent = 'Choose an arena on Step 01.';
       el('sum-eligibility').textContent = '—';
       el('sum-day').textContent = '—';
       el('sum-team-size').textContent = '—';
       el('sum-prizes').textContent = '—';
-      el('sum-slots').textContent = '—';
       el('sum-final-fee').textContent = '₹0';
       el('sum-coordinators-box').hidden = true;
       syncLiveDossierRoster();
@@ -897,7 +957,7 @@
     }
 
     const isMgmt = ev.category === 'management';
-    el('dossier-banner-img').src = isMgmt ? 'assets/arena-management.jpg' : 'assets/arena-cultural.jpg';
+    el('dossier-banner-img').src = eventBannerPath(ev.id);
     el('sum-category-badge').className = `badge ${isMgmt ? 'badge--mgmt' : 'badge--extra'}`;
     el('sum-category-badge').textContent = isMgmt ? 'PG · Management Arena' : 'UG & PG · Day 1';
     el('sum-event-title').textContent = `${ev.name} (${ev.subtitle})`;
@@ -911,7 +971,6 @@
           : `${ev.min_members} Members`
         : `${ev.min_members}–${ev.max_members} Members`;
     el('sum-prizes').textContent = ev.prize_summary;
-    el('sum-slots').textContent = `${ev.slots_remaining} / ${ev.max_slots} open`;
     el('sum-final-fee').textContent = formatInr(ev.team_fee);
 
     el('sum-coordinators-list').innerHTML = ev.coordinators
@@ -1011,7 +1070,7 @@
     if (!ev) {
       countSelect.innerHTML = '<option value="1">1</option>';
       countSelect.disabled = true;
-      ruleHint.textContent = 'Select an arena in Step 1 to configure squad slots.';
+      ruleHint.textContent = 'Select an arena in Step 01 to configure squad slots.';
       renderMemberRows(1);
     } else {
       let opts = '';
@@ -1062,11 +1121,11 @@
       const li = el(`step-ind-${n}`);
       if (!li) return;
       li.classList.remove('is-active', 'is-done');
-      li.removeAttribute('aria-current');
+      li.querySelector('button')?.removeAttribute('aria-current');
       if (n < stepNum) li.classList.add('is-done');
       else if (n === activeStepVisual) {
         li.classList.add('is-active');
-        li.setAttribute('aria-current', 'step');
+        li.querySelector('button')?.setAttribute('aria-current', 'step');
       }
     });
 
@@ -1074,16 +1133,26 @@
     if (progress) progress.style.transform = `scaleX(${Math.min(1, stepNum / 4)})`;
   };
 
-  const validateControlsIn = (container) => {
-    const controls = [...container.querySelectorAll('input, select, textarea')];
-    for (const c of controls) {
-      if (!c.checkValidity()) {
-        c.reportValidity?.();
-        c.focus();
-        return false;
+  const findFirstInvalidStepAndFocus = () => {
+    for (const s of [1, 2, 3]) {
+      const pane = el(`wiz-step-${s}`);
+      if (!pane) continue;
+      const controls = [...pane.querySelectorAll('input, select, textarea')];
+      for (const c of controls) {
+        if (!c.checkValidity()) {
+          setWizardStep(s);
+          c.reportValidity?.();
+          c.focus();
+          return s;
+        }
       }
     }
-    return true;
+    if (!syncEligibilityBanner()) {
+      setWizardStep(1);
+      el('deg-pg')?.focus();
+      return 1;
+    }
+    return 0;
   };
 
   const openPaymentStep = (draftData, isContingent) => {
@@ -1097,9 +1166,7 @@
     el('pay-claimed-amt').value = String(draftData.expected_amount);
     el('upi-deep-link').href = draftData.upi_uri;
 
-    el('contingent-negotiate-box').hidden = !isContingent;
-    el('cont-std-total-note').textContent = formatInr(draftData.standard_fee);
-    el('pay-amount-label').textContent = isContingent ? 'Calculated / Negotiated Amount' : 'Fixed Event Fee';
+    el('pay-amount-label').textContent = isContingent ? 'Package Total' : 'Fixed Event Fee';
     el('pay-is-bulk').checked = Boolean(isContingent);
     el('bulk-note-wrap').hidden = !isContingent;
     el('pay-bulk-note').required = Boolean(isContingent);
@@ -1114,6 +1181,155 @@
 
     if (isContingent) setContingentStep(3);
     else setWizardStep(4);
+  };
+
+  const initiateTeamRegistration = async () => {
+    const errBanner = el('stage1-error-summary');
+    errBanner.hidden = true;
+
+    const badStep = findFirstInvalidStepAndFocus();
+    if (badStep > 0) {
+      if (badStep === 3) {
+        errBanner.hidden = false;
+        errBanner.textContent = 'Please complete every team member name and year.';
+      }
+      return;
+    }
+
+    const memberRows = [...document.querySelectorAll('#members-container .member-row')];
+    const members = memberRows.map((row) => ({
+      name: row.querySelector('.js-member-name')?.value?.trim() || '',
+      college_year: row.querySelector('.js-member-year')?.value || '',
+    }));
+    const leaderIndex = Number.parseInt(document.querySelector('input[name="leader_index"]:checked')?.value || '0', 10);
+
+    const payload = {
+      website_trap: el('website-trap').value,
+      contact_name: el('reg-name').value.trim(),
+      phone: el('reg-phone').value.trim(),
+      email: el('reg-email').value.trim(),
+      college_name: el('reg-college').value.trim(),
+      degree_level: getRegistrationMode(),
+      event_id: el('reg-event').value,
+      team_name: el('reg-team-name').value.trim(),
+      member_count: members.length,
+      members,
+      leader_index: leaderIndex,
+    };
+
+    const btn = el('proceed-payment-btn');
+    btn.disabled = true;
+    const prev = btn.textContent;
+    btn.textContent = 'Generating UPI QR...';
+
+    try {
+      const resp = await fetch('/api/registrations/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        setWizardStep(3);
+        errBanner.hidden = false;
+        errBanner.textContent = data.error || 'Could not initiate registration.';
+        errBanner.focus();
+        return;
+      }
+      state.lastSubmittedContact = payload.email;
+      openPaymentStep(data, false);
+    } catch {
+      errBanner.hidden = false;
+      errBanner.textContent = 'Network error connecting to registration server.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prev;
+    }
+  };
+
+  const initiateContingentRegistration = async () => {
+    const err = el('cont-step2-err');
+    err.hidden = true;
+
+    if (state.contingentCart.size === 0) {
+      setContingentStep(1);
+      el('cont-step1-err').hidden = false;
+      el('cont-step1-err').textContent = 'Please select at least one event for your college contingent.';
+      el('cont-step1-err').focus();
+      return;
+    }
+
+    setContingentStep(2);
+    const controls = [...el('cont-step-2').querySelectorAll('input, select, textarea')];
+    for (const c of controls) {
+      if (!c.checkValidity()) {
+        c.reportValidity?.();
+        c.focus();
+        return;
+      }
+    }
+
+    captureContingentTeamDrafts();
+    const selected_events = [];
+    for (const [event_id, team_count] of state.contingentCart) {
+      const teams = [];
+      for (let t = 0; t < team_count; t++) {
+        const draft = state.contingentTeamDrafts[`${event_id}:${t}`];
+        if (!draft || !draft.members?.length) {
+          err.hidden = false;
+          err.textContent = 'Please fill all team names, members, and Team Leaders for every selected arena.';
+          err.focus();
+          return;
+        }
+        teams.push({
+          team_name: draft.team_name.trim(),
+          leader_index: draft.leader_index,
+          members: draft.members.map((m) => ({ name: m.name.trim(), college_year: m.college_year })),
+        });
+      }
+      selected_events.push({ event_id, team_count, teams });
+    }
+
+    const payload = {
+      website_trap: el('website-trap')?.value || '',
+      college_name: el('cont-college').value.trim(),
+      team_name: el('cont-team-name').value.trim(),
+      contact_name: el('cont-head-name').value.trim(),
+      phone: el('cont-phone').value.trim(),
+      email: el('cont-email').value.trim(),
+      degree_level: el('cont-degree-type').value,
+      delegation_notes: el('cont-notes').value.trim(),
+      selected_events,
+    };
+
+    const btn = el('cont-proceed-pay-btn');
+    btn.disabled = true;
+    const prev = btn.textContent;
+    btn.textContent = 'Generating Package UPI QR...';
+
+    try {
+      const resp = await fetch('/api/registrations/contingent/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        err.hidden = false;
+        err.textContent = data.error || 'Could not initiate contingent registration.';
+        err.focus();
+        return;
+      }
+      state.lastSubmittedContact = payload.email;
+      el('pay-bulk-note').value = payload.delegation_notes || `${payload.team_name || payload.college_name} Contingent Transfer`;
+      openPaymentStep(data, true);
+    } catch {
+      err.hidden = false;
+      err.textContent = 'Network error connecting to registration server.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prev;
+    }
   };
 
   const initWizardHandlers = () => {
@@ -1145,153 +1361,50 @@
       }
     });
 
-    el('to-step-2-btn').addEventListener('click', () => {
-      if (!validateControlsIn(el('wiz-step-1'))) return;
-      if (!syncEligibilityBanner()) {
-        el('deg-pg').focus();
-        return;
-      }
-      setWizardStep(2);
+    // FREE FRONT & BACK TEAM NAVIGATION (Step tabs + Next/Back buttons)
+    document.querySelectorAll('.js-team-step-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = Number(tab.dataset.step || 1);
+        if (target <= 3) setWizardStep(target);
+        else if (state.currentDraft && !state.currentDraft.isContingent) setWizardStep(4);
+        else initiateTeamRegistration();
+      });
     });
+
+    el('to-step-2-btn').addEventListener('click', () => setWizardStep(2));
     el('back-to-step-1-btn').addEventListener('click', () => setWizardStep(1));
-    el('to-step-3-btn').addEventListener('click', () => {
-      if (!validateControlsIn(el('wiz-step-2'))) return;
-      setWizardStep(3);
-    });
+    el('to-step-3-btn').addEventListener('click', () => setWizardStep(3));
     el('back-to-step-2-btn').addEventListener('click', () => setWizardStep(2));
 
-    // Team Submit -> Initiate
-    el('registration-form').addEventListener('submit', async (e) => {
+    el('registration-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const errBanner = el('stage1-error-summary');
-      errBanner.hidden = true;
-      if (!validateControlsIn(el('wiz-step-3'))) {
-        errBanner.hidden = false;
-        errBanner.textContent = 'Please complete every team member name and year.';
-        return;
-      }
-
-      const memberRows = [...document.querySelectorAll('#members-container .member-row')];
-      const members = memberRows.map((row) => ({
-        name: row.querySelector('.js-member-name')?.value?.trim() || '',
-        college_year: row.querySelector('.js-member-year')?.value || '',
-      }));
-      const leaderIndex = Number.parseInt(document.querySelector('input[name="leader_index"]:checked')?.value || '0', 10);
-
-      const payload = {
-        website_trap: el('website-trap').value,
-        contact_name: el('reg-name').value.trim(),
-        phone: el('reg-phone').value.trim(),
-        email: el('reg-email').value.trim(),
-        college_name: el('reg-college').value.trim(),
-        degree_level: getRegistrationMode(),
-        event_id: el('reg-event').value,
-        team_name: el('reg-team-name').value.trim(),
-        member_count: members.length,
-        members,
-        leader_index: leaderIndex,
-      };
-
-      const btn = el('proceed-payment-btn');
-      btn.disabled = true;
-      const prev = btn.textContent;
-      btn.textContent = 'Generating UPI QR...';
-
-      try {
-        const resp = await fetch('/api/registrations/initiate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const data = await resp.json();
-        if (!resp.ok || !data.ok) {
-          errBanner.hidden = false;
-          errBanner.textContent = data.error || 'Could not initiate registration.';
-          return;
-        }
-        state.lastSubmittedContact = payload.email;
-        openPaymentStep(data, false);
-      } catch {
-        errBanner.hidden = false;
-        errBanner.textContent = 'Network error connecting to registration server.';
-      } finally {
-        btn.disabled = false;
-        btn.textContent = prev;
-      }
+      initiateTeamRegistration();
     });
 
-    /* --- Contingent Form Handlers --- */
+    /* --- Contingent Form Handlers (Free Front & Back Navigation) --- */
+    document.querySelectorAll('.js-cont-step-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = Number(tab.dataset.cstep || 1);
+        if (target <= 2) setContingentStep(target);
+        else if (state.currentDraft && state.currentDraft.isContingent) setContingentStep(3);
+        else initiateContingentRegistration();
+      });
+    });
+
     el('cont-degree-type')?.addEventListener('change', () => {
       renderContingentEventsList();
+      renderContingentTeamRosters();
       updateContingentSummary();
     });
     el('cont-team-name')?.addEventListener('input', updateContingentSummary);
     el('cont-college')?.addEventListener('input', updateContingentSummary);
 
-    el('cont-to-step2-btn')?.addEventListener('click', () => {
-      const err = el('cont-step1-err');
-      err.hidden = true;
-      if (state.contingentCart.size === 0) {
-        err.hidden = false;
-        err.textContent = 'Please select at least one event for your college contingent.';
-        err.focus();
-        return;
-      }
-      setContingentStep(2);
-    });
-
+    el('cont-to-step2-btn')?.addEventListener('click', () => setContingentStep(2));
     el('cont-back-step1-btn')?.addEventListener('click', () => setContingentStep(1));
 
-    el('contingent-form')?.addEventListener('submit', async (e) => {
+    el('contingent-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const err = el('cont-step2-err');
-      err.hidden = true;
-      if (!validateControlsIn(el('cont-step-2'))) return;
-
-      const selected_events = [];
-      for (const [event_id, team_count] of state.contingentCart) {
-        selected_events.push({ event_id, team_count });
-      }
-
-      const payload = {
-        website_trap: el('website-trap')?.value || '',
-        college_name: el('cont-college').value.trim(),
-        team_name: el('cont-team-name').value.trim(),
-        contact_name: el('cont-head-name').value.trim(),
-        phone: el('cont-phone').value.trim(),
-        email: el('cont-email').value.trim(),
-        degree_level: el('cont-degree-type').value,
-        delegation_notes: el('cont-notes').value.trim(),
-        selected_events,
-      };
-
-      const btn = el('cont-proceed-pay-btn');
-      btn.disabled = true;
-      const prev = btn.textContent;
-      btn.textContent = 'Calculating Package & Generating UPI QR...';
-
-      try {
-        const resp = await fetch('/api/registrations/contingent/initiate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const data = await resp.json();
-        if (!resp.ok || !data.ok) {
-          err.hidden = false;
-          err.textContent = data.error || 'Could not initiate contingent registration.';
-          return;
-        }
-        state.lastSubmittedContact = payload.email;
-        if (payload.delegation_notes) el('pay-bulk-note').value = payload.delegation_notes;
-        openPaymentStep(data, true);
-      } catch {
-        err.hidden = false;
-        err.textContent = 'Network error connecting to registration server.';
-      } finally {
-        btn.disabled = false;
-        btn.textContent = prev;
-      }
+      initiateContingentRegistration();
     });
 
     /* --- Shared Payment Proof Form --- */
@@ -1370,7 +1483,7 @@
       if (!form.checkValidity()) {
         form.querySelector(':invalid')?.focus();
         errBanner.hidden = false;
-        errBanner.textContent = 'Please enter your UPI Transaction / UTR ID (and negotiation note if checked).';
+        errBanner.textContent = 'Please enter your UPI Transaction / UTR ID (and transfer note if combined payment is checked).';
         return;
       }
 
@@ -1419,9 +1532,11 @@
     el('register-another-btn').addEventListener('click', () => {
       el('payment-proof-form').reset();
       state.screenshotDataUrl = '';
+      state.currentDraft = null;
       el('screenshot-preview-wrap').hidden = true;
       el('bulk-note-wrap').hidden = true;
       state.contingentCart.clear();
+      state.contingentTeamDrafts = {};
       syncModeUI();
       if (getRegistrationMode() === 'CONTINGENT') setContingentStep(1);
       else setWizardStep(1);
@@ -1495,14 +1610,14 @@
               <strong>Entry:</strong> ${escapeHtml(r.event_name)}<br>
               <strong>College:</strong> ${escapeHtml(r.college_name)} (${escapeHtml(r.degree_level)})<br>
               <strong>UTR Ref:</strong> <code>${escapeHtml(r.utr_number || '—')}</code> ·
-              <strong>Amount:</strong> ${formatInr(r.claimed_amount ?? r.expected_amount)}
+              <strong>Amount Transferred:</strong> ${formatInr(r.claimed_amount ?? r.expected_amount)}
             </p>
             ${
               r.admin_note
                 ? `<div class="inline-alert ${isRejected ? 'inline-alert--error' : 'inline-alert--ok'}">Organizer Note: ${escapeHtml(r.admin_note)}</div>`
                 : ''
             }
-            <h4 style="margin:0.85rem 0 0.25rem 0;">Registered Contacts / Squad (${r.members.length})</h4>
+            <h4 style="margin:0.85rem 0 0.25rem 0;">Registered Squad (${r.members.length})</h4>
             <ul class="pass-members-list">${membersHtml}</ul>
             ${
               isPaid
@@ -1575,9 +1690,7 @@
       state.events = data.events || [];
       state.settings = data.settings || {};
 
-      if (el('hero-event-count')) el('hero-event-count').textContent = `${state.events.length} Flagship`;
-      if (el('stat-teams')) el('stat-teams').textContent = String(data.stats?.confirmed_teams ?? 0);
-      if (el('stat-participants')) el('stat-participants').textContent = String(data.stats?.total_participants ?? 0);
+      if (el('hero-event-count')) el('hero-event-count').textContent = `${state.events.length} Arenas`;
       if (data.venueQrDataUrl && el('venue-qr-img')) el('venue-qr-img').src = data.venueQrDataUrl;
 
       if (el('reg-event')) {
@@ -1591,7 +1704,7 @@
             ${mgmt
               .map(
                 (ev) =>
-                  `<option value="${escapeHtml(ev.id)}" ${!ev.is_open || ev.slots_remaining <= 0 ? 'disabled' : ''}>${escapeHtml(ev.name)} · ${escapeHtml(ev.subtitle)} (${formatInr(ev.team_fee)})</option>`,
+                  `<option value="${escapeHtml(ev.id)}" ${!ev.is_open ? 'disabled' : ''}>${escapeHtml(ev.name)} · ${escapeHtml(ev.subtitle)} (${formatInr(ev.team_fee)})</option>`,
               )
               .join('')}
           </optgroup>
@@ -1599,7 +1712,7 @@
             ${extra
               .map(
                 (ev) =>
-                  `<option value="${escapeHtml(ev.id)}" ${!ev.is_open || ev.slots_remaining <= 0 ? 'disabled' : ''}>${escapeHtml(ev.name)} · ${escapeHtml(ev.subtitle)} (${formatInr(ev.team_fee)})</option>`,
+                  `<option value="${escapeHtml(ev.id)}" ${!ev.is_open ? 'disabled' : ''}>${escapeHtml(ev.name)} · ${escapeHtml(ev.subtitle)} (${formatInr(ev.team_fee)})</option>`,
               )
               .join('')}
           </optgroup>`;
@@ -1621,14 +1734,11 @@
     initMobileNav();
     initEmberCanvas();
     initGsapAnimations();
-    window.NaissancePhoenix3D?.mountAll();
     initCountdown();
     initCampusSlider();
     initAccessibleValidation();
     initEventDialog();
     initWizardHandlers();
-
-    el('add-calendar-btn')?.addEventListener('click', downloadCalendarInvite);
 
     document.querySelectorAll('.filter-btn').forEach((btn) => {
       btn.addEventListener('click', () => {

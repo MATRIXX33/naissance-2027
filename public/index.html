@@ -10,8 +10,8 @@
       document.querySelector('meta[name="color-scheme"]').content = saved;
     } catch {}
   </script>
-  <title>NAISSANCE 2027 — IGNITE: Beyond Business | SDMIMD Mysuru</title>
-  <meta name="description" content="NAISSANCE 2027 (IGNITE: Beyond Business) — SDMIMD Mysuru's flagship management and cultural fest. 5th–6th February 2027. Cash prizes up to ₹3 Lakh across 12 competitive arenas.">
+  <title>NAISSANCE 2027 — the IGNITE: Beyond Business | SDMIMD Mysuru</title>
+  <meta name="description" content="NAISSANCE 2027 (the IGNITE: Beyond Business) — SDMIMD Mysuru's flagship management and cultural fest. 5th–6th February 2027. Cash prizes up to ₹3 Lakh across 12 competitive arenas.">
   <link rel="icon" type="image/png" href="assets/sdmimd-favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,7 @@
         <span class="brand-divider" aria-hidden="true"></span>
         <span class="brand-text">
           <span class="brand-title">NAISSANCE 2027</span>
-          <span class="brand-sub">IGNITE: Beyond Business</span>
+          <span class="brand-sub">the IGNITE: Beyond Business</span>
         </span>
       </a>
 
@@ -39,11 +39,12 @@
         <nav id="primary-nav" class="site-nav" aria-label="Primary">
           <ul class="nav-list">
             <li><a href="/" class="is-current">Home</a></li>
-            <li><a href="/theme">Theme &amp; SDMIMD</a></li>
+            <li><a href="/theme">Theme</a></li>
             <li><a href="/arenas">12 Arenas</a></li>
-            <li><a href="/register">Register</a></li>
+            <li><a href="/register#register">Register</a></li>
+            <li><a href="/track">Check Status</a></li>
             <li><a href="/rules">Rules &amp; Contact</a></li>
-            <li><a href="/register" class="nav-cta">Register Now <span aria-hidden="true">→</span></a></li>
+            <li><a href="/register#register" class="nav-cta">Register Now <span aria-hidden="true">→</span></a></li>
           </ul>
         </nav>
 
@@ -66,10 +67,26 @@
   </header>
 
   <main id="main-content" tabindex="-1">
-    <!-- CINEMATIC HERO: UNCOVERED 3D PHOENIX + OPENING CEREMONY COUNTDOWN -->
+    <!-- CLASSIC CINEMATIC HERO WITH FULL-BLEED PHOENIX ARTWORK, EMBER CANVAS & COUNTDOWN -->
     <section id="top" class="hero">
       <div class="hero-media-wrap" aria-hidden="true">
-        <img src="assets/campus-topview.jpg" alt="" width="2560" height="1053" loading="eager" class="hero-campus-tint">
+        <img
+          src="assets/hero-phoenix.jpg"
+          alt="Molten gold and crimson Phoenix rising from embers"
+          width="1920"
+          height="1080"
+          fetchpriority="high"
+          loading="eager"
+          class="hero-phoenix-bg parallax-bg"
+        >
+        <img
+          src="assets/campus-topview.jpg"
+          alt=""
+          width="2560"
+          height="1053"
+          loading="eager"
+          class="hero-campus-tint"
+        >
         <div class="hero-scrim"></div>
         <canvas id="ember-canvas" class="ember-canvas"></canvas>
       </div>
@@ -84,11 +101,11 @@
           <h1 class="hero-title js-hero-title">
             <span class="hero-year-line">2027 EDITION</span>
             <span class="hero-wordmark">NAISSANCE</span>
-            <span class="hero-theme-line">IGNITE: BEYOND BUSINESS</span>
+            <span class="hero-theme-line">the IGNITE: BEYOND BUSINESS</span>
           </h1>
 
           <p class="hero-lead js-hero-anim">
-            Beyond balance sheets and boardrooms. Join tomorrow's leaders and creators across 12 flagship management and cultural arenas at SDMIMD, Mysuru.
+            Beyond balance sheets and boardrooms. Enter a crucible of strategic mastery, entrepreneurial fire, and cultural brilliance at the foothills of Chamundi Hill.
           </p>
 
           <div class="hero-metrics-bento js-hero-anim">
@@ -102,98 +119,60 @@
             </div>
             <div class="metric-tile">
               <span class="metric-kicker">Competitions</span>
-              <strong class="metric-val" id="hero-event-count">12 Flagship</strong>
+              <strong class="metric-val" id="hero-event-count">12 Arenas</strong>
             </div>
             <div class="metric-tile">
-              <span class="metric-kicker">Reporting</span>
+              <span class="metric-kicker">Gate Reporting</span>
               <strong class="metric-val">8:30 AM IST</strong>
             </div>
           </div>
 
           <div class="hero-actions js-hero-anim">
-            <a href="/register" class="btn btn-fire btn-lg js-magnetic">
-              <span>Register PG / UG / Contingent</span>
+            <a href="/register#register" class="btn btn-fire btn-lg js-magnetic">
+              <span>Register Now</span>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </a>
             <a href="/arenas" class="btn btn-glass btn-lg">Explore All 12 Arenas</a>
+            <a href="/track" class="btn btn-outline-gold btn-lg">Check Registration Status</a>
           </div>
         </div>
 
-        <!-- RIGHT COLUMN: BOTH ANIMATED 3D PHOENIX & COUNTDOWN VISIBLE ON DESKTOP & MOBILE -->
-        <div class="hero-visual-col">
-          <div class="phoenix-3d-stage js-phoenix-stage" aria-label="Animated 3D Phoenix of IGNITE: Beyond Business">
-            <div class="phoenix-3d-frame">
-              <img
-                src="assets/hero-phoenix.jpg"
-                alt="NAISSANCE 2027 Rising Golden Phoenix of IGNITE: Beyond Business"
-                width="1920"
-                height="1080"
-                fetchpriority="high"
-                loading="eager"
-                class="phoenix-3d-bg-img"
-              >
-              <div class="phoenix-3d-aura"></div>
-              <canvas class="phoenix-3d-canvas"></canvas>
-              <img src="assets/phoenix-emblem.svg" alt="" width="64" height="64" class="phoenix-floating-seal">
-              <div class="phoenix-caption-bar">
-                <span>IGNITE: Beyond Business</span>
-                <span>SDMIMD Mysuru</span>
-              </div>
-            </div>
+        <aside class="hero-telemetry-card js-hero-card" aria-label="Opening Ceremony Countdown">
+          <div class="telemetry-top">
+            <span class="live-chip">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+              Deadline: 5 Feb 2027
+            </span>
+            <span class="mono-tag">SDMIMD · MYSURU</span>
           </div>
 
-          <aside class="hero-telemetry-card js-hero-card" aria-label="Opening Ceremony Countdown">
-            <div class="telemetry-top">
-              <span class="live-chip">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-                Deadline: 5 Feb 2027
-              </span>
-              <span class="mono-tag">SDMIMD · MYSURU</span>
-            </div>
+          <p class="telemetry-label">Opening Ceremony Countdown · 8:30 AM IST</p>
 
-            <p class="telemetry-label">Opening Ceremony Countdown · 8:30 AM IST</p>
+          <div class="countdown-grid" aria-live="off">
+            <div class="cd-cell"><strong class="cd-num" id="cd-days">--</strong><span class="cd-unit">Days</span></div>
+            <div class="cd-cell"><strong class="cd-num" id="cd-hours">--</strong><span class="cd-unit">Hrs</span></div>
+            <div class="cd-cell"><strong class="cd-num" id="cd-mins">--</strong><span class="cd-unit">Min</span></div>
+            <div class="cd-cell"><strong class="cd-num" id="cd-secs">--</strong><span class="cd-unit">Sec</span></div>
+          </div>
 
-            <div class="countdown-grid" aria-live="off">
-              <div class="cd-cell"><strong class="cd-num" id="cd-days">--</strong><span class="cd-unit">Days</span></div>
-              <div class="cd-cell"><strong class="cd-num" id="cd-hours">--</strong><span class="cd-unit">Hrs</span></div>
-              <div class="cd-cell"><strong class="cd-num" id="cd-mins">--</strong><span class="cd-unit">Min</span></div>
-              <div class="cd-cell"><strong class="cd-num" id="cd-secs">--</strong><span class="cd-unit">Sec</span></div>
-            </div>
-
-            <div class="telemetry-stats">
-              <div class="t-stat">
-                <strong id="stat-teams">0</strong>
-                <span>Confirmed Teams</span>
-              </div>
-              <div class="t-stat">
-                <strong id="stat-participants">0</strong>
-                <span>Verified Contenders</span>
-              </div>
-            </div>
-
-            <div class="telemetry-footer">
-              <button type="button" id="add-calendar-btn" class="btn-inline">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                Add Dates (.ics)
-              </button>
-              <a href="/rules#venue" class="btn-inline">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                Campus Map
-              </a>
-            </div>
-          </aside>
-        </div>
+          <div class="telemetry-footer" style="justify-content:flex-end;">
+            <a href="/rules#venue" class="btn-inline">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              Campus Map &amp; Venue →
+            </a>
+          </div>
+        </aside>
       </div>
     </section>
 
-    <!-- PRIORITY ENQUIRY & CONTINGENT SUPPORT DESK (PROMOTED TO TOP) -->
-    <section class="section section-tight priority-enquiry-band" aria-label="Priority Enquiry & Bulk Delegation Help">
+    <!-- PRIORITY ENQUIRY & CONTINGENT SUPPORT DESK -->
+    <section class="section section-tight priority-enquiry-band" aria-label="Enquiries and Coordination Desk">
       <div class="container priority-enquiry-shell">
         <div>
-          <p class="section-kicker">Priority Student &amp; Contingent Support</p>
-          <h2 style="font-size:clamp(1.5rem,2.8vw,2.1rem);margin-block-end:0.45rem;">Questions, Contingent Bulk Deals &amp; Campus Enquiries</h2>
+          <p class="section-kicker">Priority Support &amp; Enquiries</p>
+          <h2 style="font-size:clamp(1.5rem,2.8vw,2.1rem);margin-block-end:0.45rem;">Questions, College Contingents &amp; Campus Help</h2>
           <p class="section-sub">
-            Planning a college delegation, bulk contingent discount, or accommodation request? Reach our organizing heads directly before paying.
+            Have questions about events, college contingent delegations, or outstation stay in Mysuru? Reach our organizing team directly.
           </p>
         </div>
 
@@ -223,9 +202,9 @@
       <div class="container">
         <div class="section-head js-reveal">
           <p class="section-kicker">Direct Entry · Zero Gateway Fee</p>
-          <h2>Choose Your Registration Path</h2>
+          <h2>Choose How Your Campus Competes</h2>
           <p class="section-sub">
-            Register an individual team (PG or UG) or enroll your entire college delegation in one streamlined <strong>Contingent Bulk Order</strong>.
+            Register an individual PG or UG squad, or enroll your entire college delegation together under a single <strong>Contingent Bulk Order</strong>.
           </p>
         </div>
 
@@ -236,64 +215,73 @@
               <h3>Postgraduate (PG)</h3>
               <p>MBA / PGDM / Master's students competing across all 8 Management Flagships (IGNIS, Beyond Paradigm, Aureon &amp; more) plus Day 1 Cultural arenas.</p>
             </div>
-            <a href="/register?mode=PG" class="btn btn-secondary">Register as PG Team →</a>
+            <a href="/register?mode=PG#register" class="btn btn-secondary">Register PG Team →</a>
           </article>
 
           <article class="pathway-card">
             <div>
               <span class="badge badge--extra">Day 1 Showcase · 5 Feb 2027</span>
               <h3>Undergraduate (UG)</h3>
-              <p>BBA / B.Com / B.Sc / B.Tech teams competing on Day 1 across Elevate (Group Dance), Resonance (Singing), Parallax (Photography), and Mind Spark (Chess).</p>
+              <p>BBA / B.Com / B.Sc / B.Tech squads competing on Day 1 across Elevate (Group Dance), Resonance (Singing), Parallax (Photography), and Mind Spark (Chess).</p>
             </div>
-            <a href="/register?mode=UG" class="btn btn-secondary">Register as UG Team →</a>
+            <a href="/register?mode=UG#register" class="btn btn-secondary">Register UG Team →</a>
           </article>
 
           <article class="pathway-card pathway-card--featured">
             <div>
               <span class="badge badge--fee">College Delegation · Bulk Order</span>
               <h3>Contingent Registration</h3>
-              <p>Select multiple events &amp; team counts at once, see your auto-calculated rupee total, negotiate a package with organizers, and upload payment proof.</p>
+              <p>Pick every arena your college contingent is entering, add team members &amp; team leaders per squad, view the calculated total in ₹, and submit your payment proof.</p>
             </div>
-            <a href="/register?mode=CONTINGENT" class="btn btn-fire">Start Contingent Bulk Order →</a>
+            <a href="/register?mode=CONTINGENT#register" class="btn btn-fire">Start Contingent Registration →</a>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- DEDICATED SUBPAGES DIRECTORY (UNCROWDED NAVIGATION) -->
+    <!-- PARTICIPANT FEST DIRECTORY -->
     <section class="section" style="background:color-mix(in oklab, var(--bg-page), var(--bg-elevated) 55%);border-block-start:1px solid var(--border-soft);">
       <div class="container">
         <div class="section-head js-reveal">
-          <p class="section-kicker">Explore NAISSANCE 2027</p>
-          <h2>Everything Organized Clearly Across Subpages</h2>
+          <p class="section-kicker">Your Fest Guide</p>
+          <h2>Discover the Spirit of NAISSANCE 2027</h2>
         </div>
 
         <div class="subpages-grid">
           <a href="/theme" class="subpage-card">
             <div>
-              <p class="section-kicker">Theme &amp; Host</p>
-              <h3>IGNITE: Beyond Business &amp; SDMIMD Mysuru</h3>
-              <p>Experience the 3D Phoenix story, explore what IGNITE: Beyond Business stands for, and tour our host institution campus in Mysuru.</p>
+              <p class="section-kicker">Theme &amp; Legacy</p>
+              <h3>the IGNITE: Beyond Business &amp; SDMIMD</h3>
+              <p>Discover the philosophy behind the IGNITE: Beyond Business and tour our host institution campus in Mysuru.</p>
             </div>
-            <strong style="color:var(--accent);">Open Theme &amp; Campus →</strong>
+            <strong style="color:var(--accent);">Explore Theme &amp; Campus →</strong>
           </a>
 
           <a href="/arenas" class="subpage-card">
             <div>
               <p class="section-kicker">12 Competitions</p>
-              <h3>Explore All 12 Arenas</h3>
-              <p>Each arena features its own unique animated theme scene. Click any card to view its full brief, prizes, and event coordinator contacts.</p>
+              <h3>Find Your Battleground</h3>
+              <p>Browse all 8 Management &amp; 4 Extra-Curricular arenas, inspect rules &amp; cash prizes, and call event coordinators directly.</p>
             </div>
-            <strong style="color:var(--accent);">Browse 12 Arenas →</strong>
+            <strong style="color:var(--accent);">View All 12 Arenas →</strong>
+          </a>
+
+          <a href="/track" class="subpage-card">
+            <div>
+              <p class="section-kicker">Live Status</p>
+              <h3>Check Registration Status</h3>
+              <p>Already submitted your UPI payment reference? Track your verification status anytime with your Reference ID.</p>
+            </div>
+            <strong style="color:var(--accent);">Check Status Now →</strong>
           </a>
 
           <a href="/rules" class="subpage-card">
             <div>
               <p class="section-kicker">Guidelines &amp; Venue</p>
-              <h3>Rules, Accommodation &amp; Map</h3>
-              <p>Review eligibility, dress code, complimentary meals &amp; off-campus stay, reporting at 8:30 AM, and campus directions.</p>
+              <h3>Rules, Stay &amp; Campus Map</h3>
+              <p>Check dress code, complimentary meals, off-campus accommodation, 8:30 AM reporting, and Google Maps directions.</p>
             </div>
-            <strong style="color:var(--accent);">Read Rules &amp; Directions →</strong>
+            <strong style="color:var(--accent);">Read Guidelines →</strong>
           </a>
         </div>
       </div>
@@ -302,14 +290,13 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p><strong>NAISSANCE 2027 — IGNITE: Beyond Business</strong> · SDM Institute for Management Development (SDMIMD), Mysuru</p>
+      <p><strong>NAISSANCE 2027 — the IGNITE: Beyond Business</strong> · SDM Institute for Management Development (SDMIMD), Mysuru</p>
       <p class="footer-meta">5th – 6th February 2027 · Reporting 8:30 AM · <a href="/track">Check Registration Status</a></p>
     </div>
   </footer>
 
   <script src="vendor/gsap/gsap.min.js" defer></script>
   <script src="vendor/gsap/ScrollTrigger.min.js" defer></script>
-  <script src="phoenix-3d.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

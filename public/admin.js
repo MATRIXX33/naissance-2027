@@ -126,17 +126,32 @@
 
   const renderQueueTable = () => {
     const statusFilter = el('q-status-filter').value;
+    const catFilter = el('q-category-filter')?.value || 'ALL';
     const eventFilter = el('q-event-filter').value;
     const q = el('q-search').value.trim().toLowerCase();
 
-    const exportParams = new URLSearchParams();
-    if (statusFilter !== 'ALL') exportParams.set('status', statusFilter);
-    if (eventFilter !== 'ALL') exportParams.set('eventId', eventFilter);
-    el('export-teams-link').href = `/api/admin/export-teams.csv?${exportParams.toString()}`;
-    el('export-participants-link').href = `/api/admin/export-participants.csv?${exportParams.toString()}`;
+    const makeExportUrl = (base, category, format) => {
+      const p = new URLSearchParams();
+      if (statusFilter !== 'ALL') p.set('status', statusFilter);
+      if (eventFilter !== 'ALL') p.set('eventId', eventFilter);
+      if (category && category !== 'ALL') p.set('category', category);
+      p.set('format', format);
+      return `${base}?${p.toString()}`;
+    };
+
+    if (el('export-pg-csv')) el('export-pg-csv').href = makeExportUrl('/api/admin/export-teams.csv', 'PG', 'csv');
+    if (el('export-pg-xls')) el('export-pg-xls').href = makeExportUrl('/api/admin/export-teams.csv', 'PG', 'xls');
+    if (el('export-ug-csv')) el('export-ug-csv').href = makeExportUrl('/api/admin/export-teams.csv', 'UG', 'csv');
+    if (el('export-ug-xls')) el('export-ug-xls').href = makeExportUrl('/api/admin/export-teams.csv', 'UG', 'xls');
+    if (el('export-cont-csv')) el('export-cont-csv').href = makeExportUrl('/api/admin/export-teams.csv', 'CONTINGENT', 'csv');
+    if (el('export-cont-xls')) el('export-cont-xls').href = makeExportUrl('/api/admin/export-teams.csv', 'CONTINGENT', 'xls');
+    if (el('export-participants-csv')) el('export-participants-csv').href = makeExportUrl('/api/admin/export-participants.csv', catFilter, 'csv');
+    if (el('export-participants-xls')) el('export-participants-xls').href = makeExportUrl('/api/admin/export-participants.csv', catFilter, 'xls');
 
     const rows = (state.dashboard?.registrations || []).filter((r) => {
       if (statusFilter !== 'ALL' && r.payment_status !== statusFilter) return false;
+      const rCat = r.registration_type === 'CONTINGENT' ? 'CONTINGENT' : r.degree_level;
+      if (catFilter !== 'ALL' && rCat !== catFilter) return false;
       if (eventFilter !== 'ALL' && r.event_id !== eventFilter) return false;
       if (!q) return true;
       const hay = [
@@ -203,7 +218,7 @@
           <td>${membersHtml}</td>
           <td>
             <div>${isContingent ? 'Calculated Total' : 'Std Event Fee'}: ${formatInr(r.standard_fee)}</div>
-            <div><strong>Paid / Negotiated: ${formatInr(r.claimed_amount ?? r.expected_amount)}</strong></div>
+            <div><strong>Amount Transferred: ${formatInr(r.claimed_amount ?? r.expected_amount)}</strong></div>
             <div>UTR: <code>${escapeHtml(r.utr_number || '—')}</code></div>
             ${
               r.is_bulk_payment
@@ -478,6 +493,7 @@
     });
 
     el('q-status-filter').addEventListener('change', renderQueueTable);
+    el('q-category-filter')?.addEventListener('change', renderQueueTable);
     el('q-event-filter').addEventListener('change', renderQueueTable);
     el('q-search').addEventListener('input', renderQueueTable);
 

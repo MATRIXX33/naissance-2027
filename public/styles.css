@@ -432,15 +432,15 @@ code {
 :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-icon-light { display: none; }
 :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-icon-dark { display: inline; }
 
-/* ---------------- CINEMATIC HERO + UNCOVERED 3D PHOENIX ---------------- */
+/* ---------------- CINEMATIC HERO (CLASSIC PHOENIX + EMBER FLAMES) ---------------- */
 .hero {
   position: relative;
   overflow: clip;
-  min-block-size: min(92dvb, 860px);
+  min-block-size: min(92dvb, 820px);
   display: flex;
   align-items: center;
-  padding-block: clamp(2.5rem, 6vw, 4.75rem);
-  background: radial-gradient(circle at 75% 25%, rgba(249, 115, 22, 0.18), rgba(14, 7, 10, 0.98) 60%), #070507;
+  padding-block: clamp(3rem, 7vw, 5.5rem);
+  background: #070507;
   color: #fcf8f2;
 }
 
@@ -449,6 +449,17 @@ code {
   inset: 0;
   overflow: clip;
   pointer-events: none;
+}
+
+.hero-phoenix-bg {
+  position: absolute;
+  inset: -4% 0;
+  inline-size: 100%;
+  block-size: 108%;
+  object-fit: cover;
+  object-position: 62% center;
+  opacity: 0.94;
+  will-change: transform;
 }
 
 .hero-campus-tint {
@@ -465,8 +476,8 @@ code {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 20% 45%, rgba(255, 182, 6, 0.1), transparent 52%),
-    linear-gradient(180deg, rgba(7, 5, 7, 0.45) 0%, rgba(7, 5, 7, 0.22) 60%, var(--bg-page) 100%);
+    linear-gradient(90deg, rgba(7, 5, 7, 0.92) 0%, rgba(7, 5, 7, 0.68) 46%, rgba(7, 5, 7, 0.16) 100%),
+    linear-gradient(180deg, rgba(7, 5, 7, 0.3) 0%, rgba(7, 5, 7, 0.14) 55%, var(--bg-page) 100%);
 }
 
 .ember-canvas {
@@ -481,106 +492,65 @@ code {
   position: relative;
   z-index: 3;
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(320px, 0.96fr);
-  gap: clamp(1.75rem, 4vw, 3.25rem);
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+  gap: clamp(1.75rem, 4.5vw, 3.5rem);
   align-items: center;
-}
-
-.hero-visual-col {
-  display: grid;
-  gap: 1.15rem;
-}
-
-/* Dedicated 3D Phoenix Showcase (never covered by countdown box!) */
-.phoenix-3d-stage {
-  position: relative;
-  perspective: 1100px;
-}
-
-.phoenix-3d-frame {
-  position: relative;
-  border-radius: var(--radius-lg);
-  overflow: clip;
-  border: 1.5px solid rgba(255, 182, 6, 0.45);
-  background: radial-gradient(circle at center, rgba(255, 182, 6, 0.14), #090507 78%);
-  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.85), 0 0 60px -15px rgba(249, 115, 22, 0.45);
-  aspect-ratio: 16 / 10;
-  min-block-size: 220px;
-  transform-style: preserve-3d;
-  transition: transform 0.14s ease-out;
-}
-
-.phoenix-3d-frame--tall {
-  aspect-ratio: 16 / 11;
-  min-block-size: 310px;
-}
-
-.phoenix-3d-bg-img {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  object-position: center 35%;
-  filter: contrast(1.06) saturate(1.12);
-}
-
-.phoenix-3d-aura {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(8, 5, 7, 0.08) 0%, rgba(8, 5, 7, 0.15) 68%, rgba(8, 5, 7, 0.82) 100%);
-  pointer-events: none;
-}
-
-.phoenix-3d-canvas {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  pointer-events: none;
-  mix-blend-mode: screen;
-}
-
-.phoenix-floating-seal {
-  position: absolute;
-  inset-block-start: 0.85rem;
-  inset-inline-end: 0.85rem;
-  inline-size: 54px;
-  block-size: 54px;
-  filter: drop-shadow(0 0 14px rgba(255, 182, 6, 0.65));
-  pointer-events: none;
-  transform: translateZ(26px);
-}
-
-.phoenix-caption-bar {
-  position: relative;
-  z-index: 2;
-  position: absolute;
-  inset-block-end: 0.8rem;
-  inset-inline: 1rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.76rem;
-  color: #fde68a;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
 }
 
 @media (max-width: 960px) {
   .hero-grid {
     grid-template-columns: 1fr;
   }
-  .hero-visual-col {
-    order: 2;
+  .hero-phoenix-bg {
+    object-position: center 20%;
+    opacity: 0.78;
   }
-  .phoenix-3d-frame {
-    aspect-ratio: 16 / 10;
-    min-block-size: 205px;
+  .hero-scrim {
+    background:
+      linear-gradient(180deg, rgba(7, 5, 7, 0.56) 0%, rgba(7, 5, 7, 0.78) 62%, var(--bg-page) 100%);
   }
+}
+
+/* Classic Static Phoenix Artwork Showcase Frame for /theme */
+.theme-phoenix-card {
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: clip;
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-card), var(--shadow-glow);
+  aspect-ratio: 16 / 10;
+  background: #070507;
+}
+
+.theme-phoenix-img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+}
+
+.theme-phoenix-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 52%, rgba(7, 5, 7, 0.84) 100%);
+  pointer-events: none;
+}
+
+.theme-phoenix-caption {
+  position: absolute;
+  inset-block-end: 0.9rem;
+  inset-inline: 1.15rem;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #fde68a;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
 }
 
 .eyebrow-pill {
@@ -1100,7 +1070,7 @@ code {
   position: relative;
   overflow: clip;
   display: grid;
-  grid-template-rows: 138px auto 1fr auto auto;
+  grid-template-rows: 152px auto 1fr auto auto;
   gap: 0.72rem;
   background: var(--bg-surface);
   border: 1px solid var(--border-soft);
@@ -1131,6 +1101,9 @@ code {
   .event-card:hover::before {
     opacity: 1;
   }
+  .event-card:hover .card-art-img {
+    transform: scale(1.04);
+  }
 }
 
 .card-art-strip {
@@ -1141,37 +1114,23 @@ code {
   align-items: flex-end;
   justify-content: space-between;
   padding: 0.75rem 1.15rem;
+  background: #0d0709;
 }
 
-.card-theme-canvas {
+.card-art-img {
   position: absolute;
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
-  pointer-events: none;
-}
-
-.card-theme-label {
-  position: absolute;
-  inset-block-start: 0.6rem;
-  inset-inline-start: 1.05rem;
-  z-index: 2;
-  font-family: var(--font-mono);
-  font-size: 0.67rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.85);
-  background: rgba(8, 5, 8, 0.56);
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(6px);
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.4s ease;
 }
 
 .card-art-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(10, 6, 8, 0.08) 0%, rgba(10, 6, 8, 0.32) 60%, var(--bg-surface) 100%);
+  background: linear-gradient(180deg, rgba(10, 6, 8, 0.08) 0%, rgba(10, 6, 8, 0.42) 72%, var(--bg-surface) 100%);
   pointer-events: none;
 }
 
@@ -1192,15 +1151,15 @@ code {
 }
 
 .badge--mgmt {
-  background: rgba(225, 29, 72, 0.22);
+  background: rgba(225, 29, 72, 0.24);
   color: #ffd15c;
   border: 1px solid rgba(249, 115, 22, 0.55);
 }
 
 .badge--extra {
-  background: rgba(255, 182, 6, 0.2);
-  color: var(--accent);
-  border: 1px solid rgba(255, 182, 6, 0.5);
+  background: rgba(255, 182, 6, 0.22);
+  color: #ffd15c;
+  border: 1px solid rgba(255, 182, 6, 0.52);
 }
 
 .badge--fee {
@@ -1208,6 +1167,28 @@ code {
   color: var(--ink-900);
   border: 1px solid var(--border-soft);
   font-family: var(--font-mono);
+}
+
+/* Fix Light Mode Contrast on Badges cleanly! */
+:root:has(> head > meta[name="color-scheme"][content="light"]) .badge--mgmt {
+  background: #fce8ee;
+  color: #9f1239;
+  border-color: rgba(159, 18, 57, 0.38);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) .badge--extra {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: rgba(180, 83, 9, 0.4);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) .card-art-strip .badge--mgmt,
+:root:has(> head > meta[name="color-scheme"][content="light"]) .card-art-strip .badge--extra,
+:root:has(> head > meta[name="color-scheme"][content="light"]) .dossier-arena-banner .badge--mgmt,
+:root:has(> head > meta[name="color-scheme"][content="light"]) .dossier-arena-banner .badge--extra {
+  background: rgba(18, 9, 12, 0.88);
+  color: #ffd15c;
+  border-color: rgba(255, 182, 6, 0.58);
 }
 
 .event-title {
@@ -1513,16 +1494,30 @@ code {
 
 .step-track li {
   display: flex;
+}
+
+.step-tab-btn {
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding: 0.55rem 0.6rem;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0.55rem 0.65rem;
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
-  border: 1px solid var(--border-soft);
+  border: 1.5px solid var(--border-soft);
+  font-family: inherit;
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--ink-500);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.step-tab-btn:hover {
+  border-color: var(--fire-gold);
+  color: var(--ink-900);
 }
 
 .step-num {
@@ -1531,16 +1526,68 @@ code {
   opacity: 0.85;
 }
 
-.step-track li.is-active {
+.step-track li.is-active .step-tab-btn {
   background: linear-gradient(135deg, rgba(255, 182, 6, 0.22), rgba(249, 115, 22, 0.16));
   border-color: var(--fire-gold);
   color: var(--ink-900);
 }
 
-.step-track li.is-done {
+.step-track li.is-done .step-tab-btn {
   background: var(--ok-bg);
   border-color: var(--ok-color);
   color: var(--ok-color);
+}
+
+/* Slim Register Compact Header + Visit 12 Arenas Banner */
+.register-top-strip {
+  background: linear-gradient(90deg, rgba(255, 182, 6, 0.12), rgba(225, 29, 72, 0.08)), var(--bg-elevated);
+  border-block-end: 1px solid var(--border-soft);
+  padding-block: 1rem;
+}
+
+.register-top-flex {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.85rem 1.5rem;
+}
+
+.register-top-flex h1 {
+  font-size: clamp(1.35rem, 2.8vw, 1.95rem);
+  margin: 0;
+}
+
+/* Contingent Per-Team Roster Blocks */
+.contingent-teams-wrap {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.25rem;
+}
+
+.contingent-team-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-soft);
+  border-left: 4px solid var(--fire-gold);
+  border-radius: var(--radius-md);
+  padding: 1.1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.contingent-team-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.contingent-team-head h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  color: var(--accent);
 }
 
 .wizard-progress-bar {
@@ -2119,16 +2166,25 @@ dialog::backdrop {
 .dialog-art-header {
   position: relative;
   overflow: clip;
-  min-block-size: 158px;
+  min-block-size: 175px;
   border-block-end: 1px solid var(--border-soft);
+}
+
+.dialog-art-bg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  opacity: 0.72;
 }
 
 .dialog-art-scrim {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(10, 6, 8, 0.88) 0%, rgba(10, 6, 8, 0.58) 58%, rgba(10, 6, 8, 0.25) 100%),
-    linear-gradient(180deg, rgba(10, 6, 8, 0.22), rgba(14, 9, 12, 0.92));
+    linear-gradient(90deg, rgba(10, 6, 8, 0.9) 0%, rgba(10, 6, 8, 0.56) 62%, rgba(10, 6, 8, 0.22) 100%),
+    linear-gradient(180deg, rgba(10, 6, 8, 0.2), rgba(14, 9, 12, 0.92));
   pointer-events: none;
 }
 

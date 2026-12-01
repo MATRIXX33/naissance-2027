@@ -83,7 +83,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('upi_vpa', 'naissance2027@sdmimd'),
   ('upi_payee_name', 'SDMIMD NAISSANCE 2027'),
   ('fest_title', 'NAISSANCE 2027'),
-  ('fest_theme', 'IGNITE: Beyond Business'),
+  ('fest_theme', 'the IGNITE: Beyond Business'),
   ('fest_dates', '5th – 6th February 2027'),
   ('registration_deadline', '5th February 2027'),
   ('reporting_time', '8:30 AM IST'),
@@ -131,11 +131,11 @@ INSERT OR IGNORE INTO events (
    '[{"name":"Sohan Monnappa MK","phone":"+91 9686368400"},{"name":"Anurag Das","phone":"+91 9997773072"}]',
    50, 1, 5, '2 participants per team · Exclusively for PG students.'),
 
-  ('ignyx', 'IGNYX', 'Human Resources', 'management', 'PG', 'Days 1 & 2 · 5–6 Feb 2027',
+   ('ignyx', 'IGNYX', 'Human Resources', 'management', 'PG', 'Days 1 & 2 · 5–6 Feb 2027',
    'The Rise of the Syndicate',
    'Step into organisational building where talent becomes strength, strategy fuels growth, and leadership shapes the future across recruitment, talent management, and organisational development.',
    2, 2, 600, 16000, 13000, 11000, 0, '₹16,000 Winner · ₹13,000 Runner · ₹11,000 2nd Runner',
-   '[{"name":"Shreya Gupta","phone":"+91 8250263446"},{"name":"Kushal M","phone":"+91 9036727962"}]',
+   '[{"name":"Utkarsh","phone":"+91 60020 70942"},{"name":"Kushal M","phone":"+91 9036727962"}]',
    50, 1, 6, '2 participants per team · Exclusively for PG students.'),
 
   ('glitchx', 'GLITCHX', 'Business Analytics', 'management', 'PG', 'Days 1 & 2 · 5–6 Feb 2027',

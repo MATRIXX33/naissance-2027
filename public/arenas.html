@@ -10,8 +10,8 @@
       document.querySelector('meta[name="color-scheme"]').content = saved;
     } catch {}
   </script>
-  <title>12 Competitive Arenas | NAISSANCE 2027 — IGNITE: Beyond Business</title>
-  <meta name="description" content="Explore all 12 Management and Extra-Curricular arenas of NAISSANCE 2027 — IGNITE: Beyond Business at SDMIMD Mysuru.">
+  <title>12 Competitive Arenas | NAISSANCE 2027 — the IGNITE: Beyond Business</title>
+  <meta name="description" content="Explore all 12 Management and Extra-Curricular arenas of NAISSANCE 2027 — the IGNITE: Beyond Business at SDMIMD Mysuru.">
   <link rel="icon" type="image/png" href="assets/sdmimd-favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,7 @@
         <span class="brand-divider" aria-hidden="true"></span>
         <span class="brand-text">
           <span class="brand-title">NAISSANCE 2027</span>
-          <span class="brand-sub">IGNITE: Beyond Business</span>
+          <span class="brand-sub">the IGNITE: Beyond Business</span>
         </span>
       </a>
 
@@ -39,11 +39,12 @@
         <nav id="primary-nav" class="site-nav" aria-label="Primary">
           <ul class="nav-list">
             <li><a href="/">Home</a></li>
-            <li><a href="/theme">Theme &amp; SDMIMD</a></li>
+            <li><a href="/theme">Theme</a></li>
             <li><a href="/arenas" class="is-current">12 Arenas</a></li>
-            <li><a href="/register">Register</a></li>
+            <li><a href="/register#register">Register</a></li>
+            <li><a href="/track">Check Status</a></li>
             <li><a href="/rules">Rules &amp; Contact</a></li>
-            <li><a href="/register" class="nav-cta">Register Now <span aria-hidden="true">→</span></a></li>
+            <li><a href="/register#register" class="nav-cta">Register Now <span aria-hidden="true">→</span></a></li>
           </ul>
         </nav>
 
@@ -71,7 +72,7 @@
         <p class="section-kicker">12 Competitive Arenas · Cash Prizes Up To ₹3,00,000</p>
         <h1>Choose Your Arena</h1>
         <p>
-          Every arena features a fixed flat fee per team and a distinct thematic identity. <strong>Click anywhere on any card</strong> to open its full Event Brief, Prize Podium, and Event Coordinator Contacts.
+          Every arena features bespoke artwork merging its discipline with <strong>the IGNITE: Beyond Business</strong> and a fixed flat fee per team. <strong>Click anywhere on any card</strong> to read its full Brief and Event Coordinator Contacts.
         </p>
       </div>
     </section>
@@ -100,7 +101,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p><strong>NAISSANCE 2027 — IGNITE: Beyond Business</strong> · SDM Institute for Management Development (SDMIMD), Mysuru</p>
+      <p><strong>NAISSANCE 2027 — the IGNITE: Beyond Business</strong> · SDM Institute for Management Development (SDMIMD), Mysuru</p>
       <p class="footer-meta">5th – 6th February 2027 · Reporting 8:30 AM · <a href="/track">Check Registration Status</a></p>
     </div>
   </footer>
@@ -109,7 +110,7 @@
   <dialog id="event-dialog" closedby="any" aria-labelledby="dlg-title">
     <div class="dialog-shell">
       <div class="dialog-art-header">
-        <canvas id="dlg-theme-canvas" class="card-theme-canvas"></canvas>
+        <img id="dlg-banner-img" src="assets/arena-management.jpg" alt="" width="1920" height="1080" class="dialog-art-bg">
         <div class="dialog-art-scrim"></div>
         <div class="dialog-top">
           <div>
@@ -156,7 +157,6 @@
 
   <script src="vendor/gsap/gsap.min.js" defer></script>
   <script src="vendor/gsap/ScrollTrigger.min.js" defer></script>
-  <script src="event-visuals.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>
