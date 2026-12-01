@@ -90,8 +90,8 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
     });
     assert.equal(initResp.status, 201);
     const initData = await initResp.json();
-    assert.equal(initData.expected_amount, 900);
-    assert.ok(initData.upi_uri.includes('am=900.00'));
+    assert.equal(initData.expected_amount, 1200);
+    assert.ok(initData.upi_uri.includes('am=1200.00'));
     assert.ok(initData.upi_qr_data_url.startsWith('data:image/png;base64,'));
 
     // 4. Submit UPI UTR Proof (negotiated amount ₹750)
@@ -338,7 +338,7 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
     ).json();
     assert.equal(contInit.ok, true);
     assert.equal(contInit.registration_type, 'CONTINGENT');
-    assert.equal(contInit.standard_fee, 400 + 600 * 2); // ₹1600
+    assert.equal(contInit.standard_fee, 1000 + 800 * 2); // ₹2600
     assert.equal(contInit.total_teams, 3);
 
     const dynQr = await (
