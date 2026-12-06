@@ -1033,28 +1033,68 @@
     const container = el('quick-arena-picker');
     if (!container) return;
     const deg = getRegistrationMode();
-    const visibleEvents = state.events.filter((ev) => deg === 'PG' || ev.eligibility !== 'PG');
+    const isPG = deg === 'PG';
+    const visibleEvents = state.events.filter((ev) => isPG || ev.eligibility !== 'PG');
+    const selectedId = state.selectedEvent?.id || el('reg-event')?.value || '';
 
-    container.innerHTML = visibleEvents
-      .map((ev) => {
-        const selected = state.selectedEvent?.id === ev.id;
-        const closed = !ev.is_open;
-        return `
-        <button type="button" class="arena-chip-btn ${selected ? 'is-selected' : ''}" data-event-id="${escapeHtml(ev.id)}" ${
-          closed ? 'disabled' : ''
-        }>
-          <strong>${escapeHtml(ev.name)}</strong>
-          <span>${escapeHtml(ev.subtitle)} · ${formatInr(ev.team_fee)}</span>
-        </button>`;
-      })
-      .join('');
+    if (container.dataset.mode === deg && container.dataset.count === String(visibleEvents.length)) {
+      container.querySelectorAll('.arena-chip-btn').forEach((btn) => {
+        const isSel = btn.dataset.eventId === selectedId;
+        btn.classList.toggle('is-selected', isSel);
+        btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+      });
+      return;
+    }
 
-    container.querySelectorAll('.arena-chip-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
+    const renderGroup = (title, list) => {
+      if (!list.length) return '';
+      return `
+        <div class="arena-group-heading">${escapeHtml(title)}</div>
+        ${list
+          .map((ev) => {
+            const selected = selectedId === ev.id;
+            const closed = !ev.is_open;
+            const sizeShort =
+              ev.min_members === ev.max_members
+                ? ev.min_members === 1
+                  ? 'Solo'
+                  : `${ev.min_members} members`
+                : `${ev.min_members}–${ev.max_members} members`;
+            return `
+            <button type="button" class="arena-chip-btn ${selected ? 'is-selected' : ''}" data-event-id="${escapeHtml(ev.id)}" aria-pressed="${selected ? 'true' : 'false'}" ${
+              closed ? 'disabled' : ''
+            }>
+              <span class="arena-chip-top">
+                <strong>${escapeHtml(ev.name)}</strong>
+                <span class="arena-chip-dot" aria-hidden="true"></span>
+              </span>
+              <span class="arena-chip-sub">${escapeHtml(ev.subtitle)}</span>
+              <span class="arena-chip-meta">${escapeHtml(sizeShort)} · <b>${formatInr(ev.team_fee)}</b></span>
+            </button>`;
+          })
+          .join('')}`;
+    };
+
+    const mgmt = visibleEvents.filter((ev) => ev.category === 'management');
+    const extra = visibleEvents.filter((ev) => ev.category === 'extracurricular');
+
+    container.innerHTML = isPG
+      ? renderGroup('Management Arenas · Days 1 & 2 (PG Only)', mgmt) +
+        renderGroup('Extra-Curricular Arenas · Day 1 (UG & PG)', extra)
+      : renderGroup('Permitted UG Arenas · Day 1', extra);
+
+    container.dataset.mode = deg;
+    container.dataset.count = String(visibleEvents.length);
+
+    if (container.dataset.bound !== 'true') {
+      container.dataset.bound = 'true';
+      container.addEventListener('click', (e) => {
+        const btn = e.target.closest('.arena-chip-btn');
+        if (!btn || btn.disabled) return;
         el('reg-event').value = btn.dataset.eventId;
         handleEventSelectionChange();
       });
-    });
+    }
   };
 
   const syncEligibilityBanner = () => {
@@ -1283,6 +1323,11 @@
       renderMemberRows(ev.min_members);
     }
 
+    if (ev && el('err-event')) {
+      el('err-event').classList.remove('is-visible');
+      el('reg-event')?.closest('.field')?.classList.remove('is-invalid');
+    }
+
     renderQuickArenaPicker();
     syncEligibilityBanner();
     updateSummaryPanel();
@@ -1326,6 +1371,12 @@
       for (const c of controls) {
         if (!c.checkValidity()) {
           setWizardStep(s);
+          if (c === el('reg-event') && window.matchMedia?.('(max-width: 640px)').matches) {
+            el('err-event')?.classList.add('is-visible');
+            el('reg-event')?.closest('.field')?.classList.add('is-invalid');
+            el('quick-arena-picker')?.querySelector('.arena-chip-btn')?.focus();
+            return s;
+          }
           c.reportValidity?.();
           c.focus();
           return s;

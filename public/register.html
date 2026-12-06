@@ -202,18 +202,18 @@
                 <div id="wiz-step-1" class="wiz-pane">
                   <h2 id="wiz-title" class="wizard-heading" tabindex="-1">Step 1 · Choose Arena</h2>
 
-                  <div class="field">
+                  <div class="field arena-select-field">
                     <label for="reg-event">Select One NAISSANCE 2027 Arena <span class="req" aria-hidden="true">*</span></label>
-                    <span id="hint-event" class="hint">One registration covers one arena. Use Contingent above to bundle all 12.</span>
+                    <span id="hint-event" class="hint">All 12 arenas are open to PG students (1 arena per student). Use Contingent above to bundle all 12.</span>
                     <select id="reg-event" name="event_id" required aria-describedby="hint-event" data-error="err-event">
                       <option value="">-- Choose an arena --</option>
                     </select>
                     <div id="err-event" class="error-msg">Please select an arena to participate in.</div>
                   </div>
 
-                  <div id="mobile-arena-info" class="mobile-arena-info" hidden></div>
+                  <div class="quick-arena-picker" id="quick-arena-picker" aria-label="Arena card selector"></div>
 
-                  <div class="quick-arena-picker" id="quick-arena-picker" aria-label="Quick arena selector"></div>
+                  <div id="mobile-arena-info" class="mobile-arena-info" hidden></div>
 
                   <div id="eligibility-warning" class="inline-alert inline-alert--warn" hidden role="status"></div>
 
