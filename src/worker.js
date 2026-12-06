@@ -476,23 +476,48 @@ function buildRegistrationReceivedHtml({ registration, members, settings }) {
     .map(
       (m, idx) =>
         `<tr><td style="padding:8px 12px;border-bottom:1px solid #2b211c;color:#f7f1e8;">${idx + 1}. ${escapeHtml(m.name)}${
-          m.is_leader ? ' <strong>[LEADER]</strong>' : ''
+          m.is_leader ? ' <strong>[TEAM LEADER]</strong>' : ''
         }</td><td style="padding:8px 12px;border-bottom:1px solid #2b211c;color:#d6c7b4;">${escapeHtml(m.phone || '—')}</td><td style="padding:8px 12px;border-bottom:1px solid #2b211c;color:#d6c7b4;">${escapeHtml(m.college_year)}</td></tr>`,
     )
     .join('');
 
+  const proofSummary = registration.utr_number
+    ? `UTR: <code>${escapeHtml(registration.utr_number)}</code>`
+    : 'Proof Screenshot Attached';
+
   return `<div style="background:#0a0709;padding:24px;font-family:Arial,sans-serif;color:#f7f1e8;">
-    <div style="max-width:600px;margin:0 auto;background:#140e11;border:1px solid #442b1c;border-top:4px solid #ffb606;border-radius:14px;padding:24px;">
-      <p style="color:#ffb606;font-size:12px;text-transform:uppercase;letter-spacing:0.12em;">SDMIMD Mysuru · Registration Received</p>
-      <h1 style="margin:4px 0 12px;color:#ffffff;">NAISSANCE 2027 — the IGNITE: Beyond Business</h1>
-      <p>Dear <strong>${escapeHtml(registration.contact_name)}</strong>, we received your registration for <strong>${escapeHtml(registration.event_name)}</strong> and your payment proof (UTR: <code>${escapeHtml(registration.utr_number)}</code>).</p>
-      <div style="background:#1c1317;border:1px solid #493022;border-radius:10px;padding:16px;text-align:center;margin:16px 0;">
-        <div style="color:#ffb606;font-size:12px;">REFERENCE ID</div>
-        <div style="font-size:24px;font-weight:bold;margin:4px 0;">${escapeHtml(registration.ref_id)}</div>
-        <div style="font-size:12px;color:#ffd166;">Pending Organizer Verification — Your Confirmed Pass &amp; Gate QR Code will be emailed next once verified.</div>
+    <div style="max-width:620px;margin:0 auto;background:#140e11;border:1px solid #442b1c;border-top:4px solid #ffb606;border-radius:14px;overflow:hidden;">
+      <div style="padding:24px;background:linear-gradient(135deg,#1d1012,#120b0d);border-bottom:1px solid #2f2019;">
+        <p style="margin:0 0 6px;color:#ffb606;font-size:12px;text-transform:uppercase;letter-spacing:0.12em;font-weight:700;">SDMIMD Mysuru · Thank You for Registering</p>
+        <h1 style="margin:0;font-size:22px;color:#ffffff;">NAISSANCE 2027 — <span style="color:#ff8a3d;">the IGNITE: Beyond Business</span></h1>
+        <p style="margin:6px 0 0;color:#d6c7b4;font-size:13px;">${escapeHtml(settings.fest_dates)}</p>
       </div>
-      <p style="font-size:13px;color:#d6c7b4;"><strong>Account Holder:</strong> ${escapeHtml(registration.account_holder_name || '—')} · <strong>Bank:</strong> ${escapeHtml(registration.bank_name || '—')} · <strong>Amount:</strong> ₹${Number(registration.claimed_amount ?? registration.expected_amount).toLocaleString('en-IN')}</p>
-      <table style="width:100%;border-collapse:collapse;">${memberRows}</table>
+      <div style="padding:24px;">
+        <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">
+          Dear <strong>${escapeHtml(registration.contact_name)}</strong>, thank you for registering for <strong>${escapeHtml(registration.event_name)}</strong>! We have safely received your application details and payment proof (${proofSummary}).
+        </p>
+        <div style="background:#1c1317;border:1px solid #493022;border-radius:10px;padding:16px;text-align:center;margin:16px 0;">
+          <div style="color:#ffb606;font-size:12px;font-weight:700;">YOUR REFERENCE ID</div>
+          <div style="font-size:24px;font-weight:bold;margin:4px 0;color:#ffffff;">${escapeHtml(registration.ref_id)}</div>
+          <div style="font-size:13px;color:#ffd166;margin-top:4px;">Status: Pending Organizer Verification</div>
+          <div style="font-size:12px;color:#d6c7b4;margin-top:6px;">Once our team verifies your payment screenshot/UTR, you will receive a <strong>second email</strong> with your Welcome Note, Official Confirmed Entry Pass &amp; Unique Gate QR Code.</div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;">
+          <tr><td style="padding:5px 0;color:#a89684;">Team / Contingent</td><td style="padding:5px 0;font-weight:600;text-align:right;">${escapeHtml(registration.team_name)}</td></tr>
+          <tr><td style="padding:5px 0;color:#a89684;">College</td><td style="padding:5px 0;font-weight:600;text-align:right;">${escapeHtml(registration.college_name)} (${escapeHtml(registration.degree_level)})</td></tr>
+          <tr><td style="padding:5px 0;color:#a89684;">Account Holder</td><td style="padding:5px 0;font-weight:600;text-align:right;">${escapeHtml(registration.account_holder_name || '—')}</td></tr>
+          <tr><td style="padding:5px 0;color:#a89684;">Bank Name</td><td style="padding:5px 0;font-weight:600;text-align:right;">${escapeHtml(registration.bank_name || '—')}</td></tr>
+          <tr><td style="padding:5px 0;color:#a89684;">Transferred Amount</td><td style="padding:5px 0;font-weight:600;text-align:right;">₹${Number(registration.claimed_amount ?? registration.expected_amount).toLocaleString('en-IN')} (${proofSummary})</td></tr>
+        </table>
+        <h3 style="margin:18px 0 8px;font-size:14px;color:#ffb606;">Submitted Participants (${members.length})</h3>
+        <table style="width:100%;border-collapse:collapse;background:#191114;border-radius:8px;overflow:hidden;font-size:13px;">
+          <tbody>${memberRows}</tbody>
+        </table>
+        <p style="margin:16px 0 0;font-size:12px;color:#d6c7b4;line-height:1.5;">
+          Track status anytime at <a href="https://naissance-2027.pages.dev/track" style="color:#ffb606;">naissance-2027.pages.dev/track</a>.<br/>
+          Enquiries: <strong>Darshan A S</strong> (+91 77950 54898) · <strong>Kavana S</strong> (+91 97311 53170)
+        </p>
+      </div>
     </div>
   </div>`;
 }
@@ -502,27 +527,56 @@ function buildConfirmationHtml({ registration, members, settings, hasInlineQr = 
     .map(
       (m, idx) =>
         `<tr><td style="padding:8px 12px;border-bottom:1px solid #2b211c;color:#f7f1e8;">${idx + 1}. ${escapeHtml(m.name)}${
-          m.is_leader ? ' <strong>[LEADER]</strong>' : ''
+          m.is_leader ? ' <strong>[TEAM LEADER]</strong>' : ''
         }</td><td style="padding:8px 12px;border-bottom:1px solid #2b211c;color:#d6c7b4;">${escapeHtml(m.phone || '—')}</td><td style="padding:8px 12px;border-bottom:1px solid #2b211c;color:#d6c7b4;">${escapeHtml(m.college_year)}</td></tr>`,
     )
     .join('');
 
+  const feeProofLabel = registration.utr_number ? `UTR: ${escapeHtml(registration.utr_number)}` : 'Screenshot Verified';
+
   return `<div style="background:#0a0709;padding:24px;font-family:Arial,sans-serif;color:#f7f1e8;">
-    <div style="max-width:600px;margin:0 auto;background:#140e11;border:1px solid #442b1c;border-top:4px solid #ffb606;border-radius:14px;padding:24px;">
-      <p style="color:#ffb606;font-size:12px;text-transform:uppercase;letter-spacing:0.12em;">SDMIMD Mysuru · Official Entry Pass</p>
-      <h1 style="margin:4px 0 12px;color:#ffffff;">NAISSANCE 2027 — the IGNITE: Beyond Business</h1>
-      <p>Dear <strong>${escapeHtml(registration.contact_name)}</strong>, your payment has been verified and your registration for <strong>${escapeHtml(registration.event_name)}</strong> is <strong>CONFIRMED</strong>.</p>
-      <div style="background:#1c1317;border:1px solid #493022;border-radius:10px;padding:16px;text-align:center;margin:16px 0;">
-        <div style="color:#ffb606;font-size:12px;">UNIQUE GATE ENTRY QR PASS</div>
-        <div style="font-size:24px;font-weight:bold;margin:4px 0;">${escapeHtml(registration.ref_id)}</div>
-        ${
-          hasInlineQr
-            ? `<img src="cid:entrypassqr" alt="Entry Pass QR Code" width="190" height="190" style="display:block;margin:12px auto;border-radius:10px;border:8px solid #ffffff;background:#ffffff;" />`
-            : `<div style="font-size:12px;color:#d6c7b4;">Token: <code>${escapeHtml(registration.entry_token)}</code></div>`
-        }
+    <div style="max-width:620px;margin:0 auto;background:#140e11;border:1px solid #442b1c;border-top:4px solid #ffb606;border-radius:14px;overflow:hidden;">
+      <div style="padding:24px;background:linear-gradient(135deg,#1d1012,#120b0d);border-bottom:1px solid #2f2019;">
+        <p style="margin:0 0 6px;color:#ffb606;font-size:12px;text-transform:uppercase;letter-spacing:0.12em;font-weight:700;">SDMIMD Mysuru · Verified &amp; Official Entry Pass</p>
+        <h1 style="margin:0;font-size:22px;color:#ffffff;">NAISSANCE 2027 — <span style="color:#ff8a3d;">the IGNITE: Beyond Business</span></h1>
+        <p style="margin:6px 0 0;color:#d6c7b4;font-size:13px;">${escapeHtml(settings.fest_dates)}</p>
       </div>
-      <table style="width:100%;border-collapse:collapse;">${memberRows}</table>
-      <p style="margin-top:16px;font-size:13px;color:#d6c7b4;">Report before <strong>${escapeHtml(settings.reporting_time)}</strong> (${escapeHtml(settings.fest_dates)}) at ${escapeHtml(settings.venue_address)}.</p>
+      <div style="padding:24px;">
+        <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">
+          Dear <strong>${escapeHtml(registration.contact_name)}</strong>, welcome to <strong>NAISSANCE 2027 — the IGNITE: Beyond Business</strong> at SDMIMD, Mysuru! Your payment has been verified and your registration for <strong>${escapeHtml(registration.event_name)}</strong> is officially <strong>CONFIRMED</strong>.
+        </p>
+        <div style="background:#1c1317;border:1px solid #493022;border-radius:10px;padding:18px;text-align:center;margin:16px 0;">
+          <div style="color:#ffb606;font-size:12px;font-weight:700;letter-spacing:0.08em;">UNIQUE GATE ENTRY QR PASS</div>
+          <div style="font-size:24px;font-weight:bold;margin:4px 0;color:#ffffff;">${escapeHtml(registration.ref_id)}</div>
+          ${
+            hasInlineQr
+              ? `<img src="cid:entrypassqr" alt="Entry Pass QR Code" width="200" height="200" style="display:block;margin:12px auto;border-radius:10px;border:8px solid #ffffff;background:#ffffff;" />`
+              : `<div style="font-size:12px;color:#d6c7b4;">Token: <code>${escapeHtml(registration.entry_token)}</code></div>`
+          }
+          <p style="margin:8px 0 0;font-size:12px;color:#d6c7b4;">Present this unique Entry QR Pass (attached or above) + valid College ID cards at SDMIMD Gate before <strong>${escapeHtml(settings.reporting_time)}</strong>.</p>
+        </div>
+        <table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;">
+          <tr><td style="padding:5px 0;color:#a89684;">Team / Contingent</td><td style="padding:5px 0;font-weight:600;text-align:right;">${escapeHtml(registration.team_name)}</td></tr>
+          <tr><td style="padding:5px 0;color:#a89684;">College</td><td style="padding:5px 0;font-weight:600;text-align:right;">${escapeHtml(registration.college_name)} (${escapeHtml(registration.degree_level)})</td></tr>
+          <tr><td style="padding:5px 0;color:#a89684;">Event / Package</td><td style="padding:5px 0;font-weight:600;text-align:right;">${escapeHtml(registration.event_name)}</td></tr>
+          <tr><td style="padding:5px 0;color:#a89684;">Account / Bank</td><td style="padding:5px 0;font-weight:600;text-align:right;">${escapeHtml(registration.account_holder_name || '—')} · ${escapeHtml(registration.bank_name || '—')}</td></tr>
+          <tr><td style="padding:5px 0;color:#a89684;">Verified Fee</td><td style="padding:5px 0;font-weight:600;text-align:right;">₹${Number(registration.claimed_amount ?? registration.expected_amount).toLocaleString('en-IN')} (${feeProofLabel})</td></tr>
+        </table>
+        <h3 style="margin:18px 0 8px;font-size:14px;color:#ffb606;">Confirmed Participants (${members.length})</h3>
+        <table style="width:100%;border-collapse:collapse;background:#191114;border-radius:8px;overflow:hidden;font-size:13px;">
+          <tbody>${memberRows}</tbody>
+        </table>
+        <div style="margin-top:18px;padding:14px 16px;background:#1a1215;border-left:3px solid #f97316;border-radius:6px;font-size:13px;color:#d6c7b4;line-height:1.55;">
+          <strong style="color:#ffffff;">Welcome &amp; Reporting Guidelines:</strong><br/>
+          • Report by <strong>${escapeHtml(settings.reporting_time)}</strong> (${escapeHtml(settings.fest_dates)}) with <strong>valid College ID cards</strong>.<br/>
+          • <strong>Formal business attire</strong> is mandatory throughout the fest (Extra-Curricular events take place on Day 1 — 5 Feb 2027).<br/>
+          • Carry your own <strong>laptops, chargers &amp; USB drives</strong> (except Extra-Curricular-only participants).<br/>
+          • <strong>Breakfast, lunch, food coupons &amp; participation certificates</strong> are provided; off-campus accommodation can be coordinated via our team.<br/>
+          • One event per student rule applies &amp; registration fees are non-refundable.<br/>
+          • <strong>Venue:</strong> ${escapeHtml(settings.venue_address)} (<a href="${escapeHtml(settings.venue_maps_url || 'https://www.sdmimd.ac.in/')}" style="color:#ffb606;">Google Maps</a>)<br/>
+          • <strong>Organizing Committee Desk:</strong> Darshan A S (+91 77950 54898) · Kavana S (+91 97311 53170)
+        </div>
+      </div>
     </div>
   </div>`;
 }

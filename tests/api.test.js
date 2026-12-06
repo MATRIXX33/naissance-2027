@@ -296,8 +296,15 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
     // Both Email 1 (for PG + UG) and Email 2 (for PG approval) should exist in outbox (total 3)
     const dash = await (await fetch(`${baseUrl}/api/admin/dashboard`, { headers: { Cookie: cookie } })).json();
     assert.equal(dash.outbox.length, 3);
-    assert.ok(dash.outbox.some((m) => m.subject.includes('Received') && m.ref_id === initData.ref_id));
-    assert.ok(dash.outbox.some((m) => m.subject.includes('Confirmed') && m.ref_id === initData.ref_id));
+    const mail1 = dash.outbox.find((m) => m.subject.includes('Received') && m.ref_id === initData.ref_id);
+    const mail2 = dash.outbox.find((m) => m.subject.includes('Confirmed') && m.ref_id === initData.ref_id);
+    assert.ok(mail1);
+    assert.ok(mail2);
+    assert.ok(mail1.html_body.includes('thank you for registering'));
+    assert.ok(mail1.html_body.includes('Darshan A S'));
+    assert.ok(mail2.html_body.includes('cid:entrypassqr'));
+    assert.ok(mail2.html_body.includes('Formal business attire'));
+    assert.ok(mail2.html_body.includes('Darshan A S'));
 
     // 9. Tracker returns signed Entry Pass QR + Member #2 as Leader
     const paidTrack = await (
