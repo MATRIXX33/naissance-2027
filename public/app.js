@@ -608,6 +608,49 @@
      ------------------------------------------------------------------------- */
   const getRegistrationMode = () => document.querySelector('input[name="degree_level"]:checked')?.value || 'PG';
 
+  const renderEventSelectDropdown = () => {
+    const select = el('reg-event');
+    if (!select) return false;
+    const deg = getRegistrationMode();
+    const isPG = deg === 'PG';
+    const currentVal = select.value;
+
+    const permitted = state.events.filter((ev) => isPG || ev.eligibility !== 'PG');
+    const mgmt = permitted.filter((e) => e.category === 'management');
+    const extra = permitted.filter((e) => e.category === 'extracurricular');
+
+    const renderOpts = (list) =>
+      list
+        .map(
+          (ev) =>
+            `<option value="${escapeHtml(ev.id)}" ${!ev.is_open ? 'disabled' : ''}>${escapeHtml(ev.name)} · ${escapeHtml(ev.subtitle)} (${formatInr(ev.team_fee)})</option>`,
+        )
+        .join('');
+
+    let html = `<option value="">-- Choose one ${isPG ? 'NAISSANCE 2027' : 'permitted UG'} arena --</option>`;
+    if (isPG && mgmt.length) {
+      html += `<optgroup label="Management Events (PG Exclusive · Days 1 &amp; 2)">${renderOpts(mgmt)}</optgroup>`;
+    }
+    if (extra.length) {
+      html += `<optgroup label="Extra-Curricular Events (${isPG ? 'UG &amp; PG' : 'UG Permitted'} · Day 1)">${renderOpts(extra)}</optgroup>`;
+    }
+    select.innerHTML = html;
+
+    if (el('hint-event')) {
+      el('hint-event').textContent = isPG
+        ? 'All 12 arenas are open to PG students (1 arena per student). Use Contingent above to bundle all 12.'
+        : 'UG students can select from the 4 permitted Day 1 Extra-Curricular arenas (Elevate, Resonance, Parallax, Mind Spark).';
+    }
+
+    const stillAllowed = currentVal && permitted.some((ev) => ev.id === currentVal);
+    if (stillAllowed) {
+      select.value = currentVal;
+      return false;
+    }
+    select.value = '';
+    return Boolean(currentVal);
+  };
+
   const syncModeUI = () => {
     if (!el('team-wizard-wrap')) return;
     const mode = getRegistrationMode();
@@ -632,12 +675,17 @@
       el('sum-fee-label').textContent = 'Fixed Event Fee';
       if (el('sum-strike-fee')) el('sum-strike-fee').hidden = true;
       if (el('sum-savings-note')) el('sum-savings-note').hidden = true;
+      const clearedSelection = renderEventSelectDropdown();
       setWizardStep(state.currentWizardStep);
-      renderQuickArenaPicker();
-      syncEligibilityBanner();
-      updateSummaryPanel();
-      if (state.selectedEvent) {
-        renderMemberRows(Number.parseInt(el('reg-member-count')?.value || '1', 10) || state.selectedEvent.min_members);
+      if (clearedSelection) {
+        handleEventSelectionChange();
+      } else {
+        renderQuickArenaPicker();
+        syncEligibilityBanner();
+        updateSummaryPanel();
+        if (state.selectedEvent) {
+          renderMemberRows(Number.parseInt(el('reg-member-count')?.value || '1', 10) || state.selectedEvent.min_members);
+        }
       }
     }
   };
@@ -1142,7 +1190,7 @@
     const yearOptions =
       deg === 'PG'
         ? ['1st Year PG / MBA / PGDM', '2nd Year PG / MBA / PGDM', '1st Year UG', '2nd Year UG', '3rd Year UG', '4th Year UG']
-        : ['1st Year UG', '2nd Year UG', '3rd Year UG', '4th Year UG', '1st Year PG', '2nd Year PG'];
+        : ['1st Year UG', '2nd Year UG', '3rd Year UG', '4th Year UG'];
 
     let html = '';
     for (let i = 0; i < count; i++) {
@@ -1891,8 +1939,9 @@
 
     if (eventId) {
       const ev = state.events.find((x) => x.id === eventId);
-      if (ev) {
+      if (ev && !(mode === 'UG' && ev.eligibility === 'PG')) {
         if (ev.eligibility === 'PG' && el('deg-pg')) el('deg-pg').checked = true;
+        renderEventSelectDropdown();
         if (el('reg-event')) el('reg-event').value = ev.id;
         handleEventSelectionChange();
       }
@@ -1914,29 +1963,7 @@
       if (data.venueQrDataUrl && el('venue-qr-img')) el('venue-qr-img').src = data.venueQrDataUrl;
 
       if (el('reg-event')) {
-        const currentVal = el('reg-event').value;
-        const mgmt = state.events.filter((e) => e.category === 'management');
-        const extra = state.events.filter((e) => e.category === 'extracurricular');
-
-        el('reg-event').innerHTML = `
-          <option value="">-- Choose one NAISSANCE 2027 arena --</option>
-          <optgroup label="Management Events (PG Exclusive · Days 1 & 2)">
-            ${mgmt
-              .map(
-                (ev) =>
-                  `<option value="${escapeHtml(ev.id)}" ${!ev.is_open ? 'disabled' : ''}>${escapeHtml(ev.name)} · ${escapeHtml(ev.subtitle)} (${formatInr(ev.team_fee)})</option>`,
-              )
-              .join('')}
-          </optgroup>
-          <optgroup label="Extra-Curricular Events (UG & PG · Day 1)">
-            ${extra
-              .map(
-                (ev) =>
-                  `<option value="${escapeHtml(ev.id)}" ${!ev.is_open ? 'disabled' : ''}>${escapeHtml(ev.name)} · ${escapeHtml(ev.subtitle)} (${formatInr(ev.team_fee)})</option>`,
-              )
-              .join('')}
-          </optgroup>`;
-        if (currentVal) el('reg-event').value = currentVal;
+        renderEventSelectDropdown();
         applyRegisterQueryParams();
       }
 
