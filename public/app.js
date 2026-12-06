@@ -581,13 +581,15 @@
       })
       .join('');
 
-    grid.querySelectorAll('.event-card').forEach((card) => {
-      card.addEventListener('pointermove', (e) => {
-        const r = card.getBoundingClientRect();
-        card.style.setProperty('--spot-x', `${e.clientX - r.left}px`);
-        card.style.setProperty('--spot-y', `${e.clientY - r.top}px`);
+    if (window.matchMedia?.('(hover: hover)').matches) {
+      grid.querySelectorAll('.event-card').forEach((card) => {
+        card.addEventListener('pointermove', (e) => {
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--spot-x', `${e.clientX - r.left}px`);
+          card.style.setProperty('--spot-y', `${e.clientY - r.top}px`);
+        });
       });
-    });
+    }
 
     grid.querySelectorAll('.js-view-event').forEach((btn) =>
       btn.addEventListener('click', () => openEventDialog(btn.dataset.eventId)),
@@ -622,7 +624,7 @@
       el('sum-fee-label').textContent = 'Package Total';
       setContingentStep(state.contingentStep);
       renderContingentEventsList();
-      renderContingentTeamRosters();
+      if (state.contingentStep === 2) renderContingentTeamRosters();
       updateContingentSummary();
     } else {
       el('sum-specs-team').hidden = false;
@@ -767,13 +769,34 @@
     });
   };
 
+  const syncContingentRowUI = (evId) => {
+    const container = el('contingent-events-list');
+    if (!container) return;
+    const row = container.querySelector(`.contingent-event-row[data-ev-id="${evId}"]`);
+    const ev = state.events.find((x) => x.id === evId);
+    if (!row || !ev) return;
+
+    const count = state.contingentCart.get(evId) || 0;
+    const checked = count > 0;
+    row.classList.toggle('is-picked', checked);
+    const chk = row.querySelector('.js-cont-chk');
+    if (chk) chk.checked = checked;
+    const dec = row.querySelector('.js-cont-dec');
+    if (dec) dec.disabled = !checked;
+    const labelSpan = row.querySelector('.js-cont-count-label');
+    if (labelSpan) labelSpan.textContent = checked ? `${count} ${count === 1 ? 'team' : 'teams'}` : formatInr(ev.team_fee);
+  };
+
   const renderContingentEventsList = () => {
     const container = el('contingent-events-list');
     if (!container) return;
 
-    const visible = state.events;
+    if (container.dataset.rendered === 'true') {
+      state.events.forEach((ev) => syncContingentRowUI(ev.id));
+      return;
+    }
 
-    container.innerHTML = visible
+    container.innerHTML = state.events
       .map((ev) => {
         const closed = !ev.is_open;
         const count = state.contingentCart.get(ev.id) || 0;
@@ -796,46 +819,48 @@
           </label>
           <div class="stepper-ctrl">
             <button type="button" class="js-cont-dec" data-ev-id="${escapeHtml(ev.id)}" aria-label="Decrease teams" ${!checked ? 'disabled' : ''}>−</button>
-            <span>${checked ? `${count} ${count === 1 ? 'team' : 'teams'}` : formatInr(ev.team_fee)}</span>
+            <span class="js-cont-count-label">${checked ? `${count} ${count === 1 ? 'team' : 'teams'}` : formatInr(ev.team_fee)}</span>
             <button type="button" class="js-cont-inc" data-ev-id="${escapeHtml(ev.id)}" aria-label="Increase teams" ${closed ? 'disabled' : ''}>+</button>
           </div>
         </div>`;
       })
       .join('');
 
-    container.querySelectorAll('.js-cont-chk').forEach((chk) => {
-      chk.addEventListener('change', () => {
-        const id = chk.dataset.evId;
-        if (chk.checked) state.contingentCart.set(id, state.contingentCart.get(id) || 1);
-        else state.contingentCart.delete(id);
-        renderContingentEventsList();
-        renderContingentTeamRosters();
-        updateContingentSummary();
-      });
+    container.dataset.rendered = 'true';
+
+    container.addEventListener('change', (e) => {
+      const chk = e.target.closest('.js-cont-chk');
+      if (!chk) return;
+      const id = chk.dataset.evId;
+      if (chk.checked) state.contingentCart.set(id, state.contingentCart.get(id) || 1);
+      else state.contingentCart.delete(id);
+      syncContingentRowUI(id);
+      if (state.contingentStep === 2) renderContingentTeamRosters();
+      updateContingentSummary();
     });
 
-    container.querySelectorAll('.js-cont-dec').forEach((b) =>
-      b.addEventListener('click', () => {
-        const id = b.dataset.evId;
+    container.addEventListener('click', (e) => {
+      const dec = e.target.closest('.js-cont-dec');
+      if (dec) {
+        const id = dec.dataset.evId;
         const cur = state.contingentCart.get(id) || 0;
         if (cur <= 1) state.contingentCart.delete(id);
         else state.contingentCart.set(id, cur - 1);
-        renderContingentEventsList();
-        renderContingentTeamRosters();
+        syncContingentRowUI(id);
+        if (state.contingentStep === 2) renderContingentTeamRosters();
         updateContingentSummary();
-      }),
-    );
-
-    container.querySelectorAll('.js-cont-inc').forEach((b) =>
-      b.addEventListener('click', () => {
-        const id = b.dataset.evId;
+        return;
+      }
+      const inc = e.target.closest('.js-cont-inc');
+      if (inc) {
+        const id = inc.dataset.evId;
         const cur = state.contingentCart.get(id) || 0;
         if (cur < 20) state.contingentCart.set(id, cur + 1);
-        renderContingentTeamRosters();
-        renderContingentEventsList();
+        syncContingentRowUI(id);
+        if (state.contingentStep === 2) renderContingentTeamRosters();
         updateContingentSummary();
-      }),
-    );
+      }
+    });
   };
 
   const updateContingentSummary = () => {
@@ -927,7 +952,7 @@
         el('cont-select-all-btn')?.addEventListener('click', () => {
           for (const ev of missingEvents) state.contingentCart.set(ev.id, 1);
           renderContingentEventsList();
-          renderContingentTeamRosters();
+          if (state.contingentStep === 2) renderContingentTeamRosters();
           updateContingentSummary();
         });
       }
@@ -942,6 +967,9 @@
     el('live-team-name').textContent = el('cont-team-name')?.value?.trim() || el('cont-college')?.value?.trim() || 'Your PG Contingent';
     el('live-degree').textContent = 'PG CONTINGENT';
     el('sum-final-fee').textContent = formatInr(payable);
+    if (el('mob-pill-mode')) el('mob-pill-mode').textContent = 'PG CONTINGENT';
+    if (el('mob-pill-title')) el('mob-pill-title').textContent = lines.length ? `${lines.length}/${totalEvents} Arenas · ${teams} Teams` : 'Pick Contingent Events';
+    if (el('mob-pill-fee')) el('mob-pill-fee').textContent = formatInr(payable);
 
     const list = el('live-roster-list');
     if (list) {
@@ -1026,7 +1054,8 @@
   const updateSummaryPanel = () => {
     if (getRegistrationMode() === 'CONTINGENT') return;
     const ev = state.selectedEvent;
-    el('live-degree').textContent = getRegistrationMode();
+    const deg = getRegistrationMode();
+    el('live-degree').textContent = deg;
     if (!ev) {
       el('dossier-banner-img').src = 'assets/arena-management.jpg';
       el('sum-category-badge').textContent = 'Select an Arena';
@@ -1037,12 +1066,22 @@
       el('sum-team-size').textContent = '—';
       el('sum-prizes').textContent = '—';
       el('sum-final-fee').textContent = '₹0';
+      if (el('mob-pill-mode')) el('mob-pill-mode').textContent = `${deg} TEAM`;
+      if (el('mob-pill-title')) el('mob-pill-title').textContent = 'Choose an Arena';
+      if (el('mob-pill-fee')) el('mob-pill-fee').textContent = '₹0';
+      if (el('mobile-arena-info')) el('mobile-arena-info').innerHTML = '';
       el('sum-coordinators-box').hidden = true;
       syncLiveDossierRoster();
       return;
     }
 
     const isMgmt = ev.category === 'management';
+    const sizeText =
+      ev.min_members === ev.max_members
+        ? ev.min_members === 1
+          ? '1 (Individual)'
+          : `${ev.min_members} Members`
+        : `${ev.min_members}–${ev.max_members} Members`;
     el('dossier-banner-img').src = eventBannerPath(ev.id);
     el('sum-category-badge').className = `badge ${isMgmt ? 'badge--mgmt' : 'badge--extra'}`;
     el('sum-category-badge').textContent = isMgmt ? 'PG · Management Arena' : 'UG & PG · Day 1';
@@ -1050,14 +1089,15 @@
     el('sum-event-tagline').textContent = ev.tagline;
     el('sum-eligibility').textContent = ev.eligibility === 'PG' ? 'PG Exclusively' : 'UG & PG Open';
     el('sum-day').textContent = ev.day_label;
-    el('sum-team-size').textContent =
-      ev.min_members === ev.max_members
-        ? ev.min_members === 1
-          ? '1 (Individual)'
-          : `${ev.min_members} Members`
-        : `${ev.min_members}–${ev.max_members} Members`;
+    el('sum-team-size').textContent = sizeText;
     el('sum-prizes').textContent = ev.prize_summary;
     el('sum-final-fee').textContent = formatInr(ev.team_fee);
+    if (el('mob-pill-mode')) el('mob-pill-mode').textContent = isMgmt ? 'PG · MANAGEMENT' : `${deg} · EXTRA-CURRICULAR`;
+    if (el('mob-pill-title')) el('mob-pill-title').textContent = `${ev.name} (${ev.subtitle})`;
+    if (el('mob-pill-fee')) el('mob-pill-fee').textContent = formatInr(ev.team_fee);
+    if (el('mobile-arena-info')) {
+      el('mobile-arena-info').innerHTML = `<strong>${escapeHtml(sizeText)}</strong> · ${escapeHtml(ev.day_label)} · ${escapeHtml(ev.prize_summary)}`;
+    }
 
     el('sum-coordinators-list').innerHTML = ev.coordinators
       .map(
@@ -1567,23 +1607,63 @@
     wireCopy('copy-acct-btn', 'bank-acct-no');
     wireCopy('copy-ifsc-btn', 'bank-ifsc-code');
 
-    el('pay-screenshot').addEventListener('change', (e) => {
+    const compressScreenshotFile = (file) =>
+      new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read selected image file.'));
+        reader.onload = () => {
+          const rawUrl = String(reader.result || '');
+          const img = new Image();
+          img.onerror = () => {
+            if (rawUrl.length <= 1_800_000) resolve(rawUrl);
+            else reject(new Error('Screenshot image is too large or unsupported.'));
+          };
+          img.onload = () => {
+            const maxDim = 1200;
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(rawUrl);
+              return;
+            }
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const compressed = canvas.toDataURL('image/jpeg', 0.78);
+            resolve(compressed.length < rawUrl.length ? compressed : rawUrl);
+          };
+          img.src = rawUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+
+    el('pay-screenshot').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      if (file.size > 2_000_000) {
+      if (file.size > 10_000_000) {
         el('stage2-error-summary').hidden = false;
-        el('stage2-error-summary').textContent = 'Screenshot must be smaller than 2 MB.';
+        el('stage2-error-summary').textContent = 'Screenshot file must be smaller than 10 MB.';
         e.target.value = '';
         return;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        state.screenshotDataUrl = String(reader.result || '');
+      try {
+        const dataUrl = await compressScreenshotFile(file);
+        if (dataUrl.length > 1_800_000) {
+          el('stage2-error-summary').hidden = false;
+          el('stage2-error-summary').textContent = 'Compressed screenshot exceeds 1.8 MB limit. Please crop or pick a smaller image.';
+          e.target.value = '';
+          return;
+        }
+        state.screenshotDataUrl = dataUrl;
         el('screenshot-preview-img').src = state.screenshotDataUrl;
         el('screenshot-preview-wrap').hidden = false;
         el('stage2-error-summary').hidden = true;
-      };
-      reader.readAsDataURL(file);
+      } catch (err) {
+        el('stage2-error-summary').hidden = false;
+        el('stage2-error-summary').textContent = err?.message || 'Could not process screenshot.';
+        e.target.value = '';
+      }
     });
 
     el('clear-shot-btn').addEventListener('click', () => {
@@ -1613,7 +1693,7 @@
       if (!form.checkValidity()) {
         form.querySelector(':invalid')?.focus();
         errBanner.hidden = false;
-        errBanner.textContent = 'Please complete Account Holder Name, Bank Name, UTR Transaction ID, and mandatory Payment Screenshot.';
+        errBanner.textContent = 'Please complete Account Holder Name, Bank Name, and mandatory Payment Screenshot.';
         return;
       }
 
@@ -1647,7 +1727,7 @@
         el('conf-ref-id').textContent = data.ref_id;
         el('conf-event-name').textContent = state.currentDraft.event_name;
         el('conf-team-name').textContent = state.currentDraft.team_name;
-        el('conf-utr').textContent = data.utr_number;
+        el('conf-utr').textContent = data.utr_number ? `UTR: ${data.utr_number}` : 'Payment Screenshot Submitted';
         el('track-this-reg-link').href = `/track?ref=${encodeURIComponent(data.ref_id)}&contact=${encodeURIComponent(state.lastSubmittedContact)}`;
 
         if (state.currentDraft.isContingent) setContingentStep(4);

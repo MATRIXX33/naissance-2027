@@ -150,22 +150,30 @@
 
           <!-- RIGHT: REGISTRATION WORKBENCH -->
           <div class="wizard-card">
+            <div class="mobile-summary-pill" id="mobile-reg-pill">
+              <div style="min-inline-size:0;">
+                <span class="mini-label" id="mob-pill-mode">PG REGISTRATION</span>
+                <strong id="mob-pill-title" style="display:block;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Choose an arena</strong>
+              </div>
+              <strong id="mob-pill-fee" style="font-family:var(--font-mono);font-size:1.15rem;color:var(--accent);flex-shrink:0;">₹0</strong>
+            </div>
+
             <!-- 3-WAY MODE SELECTOR: PG · UG · CONTINGENT -->
-            <fieldset class="field-fieldset" style="margin-block-end:1.35rem;">
+            <fieldset class="field-fieldset" style="margin-block-end:1.15rem;">
               <legend>Select Registration Category <span class="req" aria-hidden="true">*</span></legend>
-              <span class="hint">Choose <strong>PG</strong> or <strong>UG</strong> for a single team (1 event per student), or <strong>Contingent</strong> (PG Only) for full college delegations.</span>
+              <span class="hint mode-intro-hint">Choose <strong>PG</strong> or <strong>UG</strong> for a single team (1 event per student), or <strong>Contingent</strong> (PG Only) for full college delegations.</span>
               <div class="radio-row">
                 <label class="radio-card" for="deg-pg">
                   <input type="radio" id="deg-pg" name="degree_level" value="PG" checked>
-                  <span><strong>Postgraduate (PG)</strong><br><small class="hint">MBA / PGDM / Master's</small></span>
+                  <span><strong>PG</strong> <small class="radio-sub-desktop">Postgraduate (MBA/PGDM)</small></span>
                 </label>
                 <label class="radio-card" for="deg-ug">
                   <input type="radio" id="deg-ug" name="degree_level" value="UG">
-                  <span><strong>Undergraduate (UG)</strong><br><small class="hint">BBA / B.Com / B.Sc / B.Tech</small></span>
+                  <span><strong>UG</strong> <small class="radio-sub-desktop">Undergraduate (BBA/B.Com)</small></span>
                 </label>
                 <label class="radio-card" for="deg-contingent">
                   <input type="radio" id="deg-contingent" name="degree_level" value="CONTINGENT">
-                  <span><strong>Contingent (PG Only)</strong><br><small class="hint">All 12 Events · Early Bird ₹5,000</small></span>
+                  <span><strong>Contingent</strong> <small class="radio-sub-desktop">(PG Only · All 12 = ₹5k)</small></span>
                 </label>
               </div>
             </fieldset>
@@ -196,12 +204,14 @@
 
                   <div class="field">
                     <label for="reg-event">Select One NAISSANCE 2027 Arena <span class="req" aria-hidden="true">*</span></label>
-                    <span id="hint-event" class="hint">One registration covers one arena. Use Contingent mode above to bundle multiple arenas together.</span>
+                    <span id="hint-event" class="hint">One registration covers one arena. Use Contingent above to bundle all 12.</span>
                     <select id="reg-event" name="event_id" required aria-describedby="hint-event" data-error="err-event">
                       <option value="">-- Choose an arena --</option>
                     </select>
                     <div id="err-event" class="error-msg">Please select an arena to participate in.</div>
                   </div>
+
+                  <div id="mobile-arena-info" class="mobile-arena-info" hidden></div>
 
                   <div class="quick-arena-picker" id="quick-arena-picker" aria-label="Quick arena selector"></div>
 
@@ -480,10 +490,9 @@
                   </div>
 
                   <div class="field">
-                    <label for="pay-utr">UPI Transaction / UTR Reference ID <span class="req">*</span></label>
-                    <span id="hint-utr" class="hint">12-digit UTR / UPI Ref No. from your payment receipt or transaction history</span>
-                    <input type="text" id="pay-utr" name="utr_number" required minlength="6" maxlength="32" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="e.g., 432198765432" aria-describedby="hint-utr" data-error="err-utr">
-                    <div id="err-utr" class="error-msg">Enter a valid UPI Transaction / UTR ID (6–32 characters).</div>
+                    <label for="pay-utr">UPI Transaction / UTR Reference ID <span class="optional-tag">(Optional)</span></label>
+                    <span id="hint-utr" class="hint">If visible in your UPI receipt (12 digits), enter it for faster approval — or leave blank and attach screenshot below.</span>
+                    <input type="text" id="pay-utr" name="utr_number" maxlength="40" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Optional — e.g., 432198765432" aria-describedby="hint-utr">
                   </div>
 
                   <div id="bulk-note-wrap" class="bulk-toggle-box" hidden>
@@ -520,7 +529,7 @@
               </div>
               <h3>Registration Submitted — Pending Organizer Verification</h3>
               <p class="stage3-lead">
-                Your entry for <strong id="conf-event-name"></strong> (<strong id="conf-team-name"></strong>) is logged with UTR <code id="conf-utr"></code>.
+                Your entry for <strong id="conf-event-name"></strong> (<strong id="conf-team-name"></strong>) is logged (<span id="conf-utr"></span>).
               </p>
 
               <div class="conf-ref-banner">
@@ -616,7 +625,6 @@
     </div>
   </dialog>
 
-  <script src="vendor/gsap/gsap.min.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

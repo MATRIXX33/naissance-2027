@@ -363,7 +363,20 @@ async function findActiveParticipantConflicts(db, { collegeName, candidates, che
       return `${cand.name} from ${collegeName} is already registered in ${hit.event_name} (${hit.ref_id}). One person cannot register for multiple events.`;
     }
   }
+  if (contactP10 && phoneIndex.has(contactP10)) {
+    const hit = phoneIndex.get(contactP10);
+    return `Contact phone "${checkContactPhone}" is already registered in ${hit.event_name} (${hit.ref_id}). One person cannot register for multiple events.`;
+  }
   return null;
+}
+
+function generateUniqueRefIdWorker() {
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  let code = '';
+  for (let i = 0; i < 6; i++) code += alphabet[bytes[i] % alphabet.length];
+  return `NAIS-2027-${code}`;
 }
 
 function buildUpiUri({ vpa, payeeName, amount, note }) {
@@ -384,47 +397,60 @@ async function getSettingsMap(db) {
   return map;
 }
 
-async function formatEventRow(db, row) {
-  const active = await db
-    .prepare(
-      `SELECT COUNT(*) AS cnt FROM registrations WHERE event_id = ? AND registration_type != 'CONTINGENT' AND payment_status IN ('PENDING_VERIFICATION', 'PAID')`,
-    )
-    .bind(row.id)
-    .first();
-  const paid = await db
-    .prepare(
-      `SELECT COUNT(*) AS cnt FROM registrations WHERE event_id = ? AND registration_type != 'CONTINGENT' AND payment_status = 'PAID'`,
-    )
-    .bind(row.id)
-    .first();
-  let regCount = active?.cnt || 0;
-  let paidCount = paid?.cnt || 0;
+async function formatAllEventRows(db, evRows) {
+  const [{ results: activeRows }, { results: paidRows }, { results: contingentRows }] = await Promise.all([
+    db
+      .prepare(
+        `SELECT event_id, COUNT(*) AS cnt FROM registrations WHERE registration_type != 'CONTINGENT' AND payment_status IN ('PENDING_VERIFICATION', 'PAID') GROUP BY event_id`,
+      )
+      .all(),
+    db
+      .prepare(
+        `SELECT event_id, COUNT(*) AS cnt FROM registrations WHERE registration_type != 'CONTINGENT' AND payment_status = 'PAID' GROUP BY event_id`,
+      )
+      .all(),
+    db
+      .prepare(
+        `SELECT payment_status, contingent_events_json FROM registrations WHERE registration_type = 'CONTINGENT' AND payment_status IN ('PENDING_VERIFICATION', 'PAID')`,
+      )
+      .all(),
+  ]);
 
-  const { results: contingentRows } = await db
-    .prepare(
-      `SELECT payment_status, contingent_events_json FROM registrations WHERE registration_type = 'CONTINGENT' AND payment_status IN ('PENDING_VERIFICATION', 'PAID')`,
-    )
-    .all();
+  const activeMap = new Map();
+  for (const r of activeRows || []) activeMap.set(r.event_id, Number(r.cnt) || 0);
+  const paidMap = new Map();
+  for (const r of paidRows || []) paidMap.set(r.event_id, Number(r.cnt) || 0);
+
   for (const cr of contingentRows || []) {
     try {
       const items = JSON.parse(cr.contingent_events_json || '[]');
-      const hit = items.find((x) => x.event_id === row.id);
-      if (hit) {
+      for (const hit of items) {
         const cnt = Math.max(1, Number(hit.team_count) || 1);
-        regCount += cnt;
-        if (cr.payment_status === 'PAID') paidCount += cnt;
+        activeMap.set(hit.event_id, (activeMap.get(hit.event_id) || 0) + cnt);
+        if (cr.payment_status === 'PAID') {
+          paidMap.set(hit.event_id, (paidMap.get(hit.event_id) || 0) + cnt);
+        }
       }
     } catch {}
   }
 
-  return {
-    ...row,
-    coordinators: JSON.parse(row.coordinators_json || '[]'),
-    registered_count: regCount,
-    paid_count: paidCount,
-    slots_remaining: Math.max(0, row.max_slots - regCount),
-    total_prize_pool: row.prize_winner + row.prize_runner + row.prize_second_runner + row.prize_third_runner,
-  };
+  return (evRows || []).map((row) => {
+    const regCount = activeMap.get(row.id) || 0;
+    const paidCount = paidMap.get(row.id) || 0;
+    return {
+      ...row,
+      coordinators: JSON.parse(row.coordinators_json || '[]'),
+      registered_count: regCount,
+      paid_count: paidCount,
+      slots_remaining: Math.max(0, row.max_slots - regCount),
+      total_prize_pool: row.prize_winner + row.prize_runner + row.prize_second_runner + row.prize_third_runner,
+    };
+  });
+}
+
+async function formatEventRow(db, row) {
+  const [formatted] = await formatAllEventRows(db, [row]);
+  return formatted;
 }
 
 async function getRegWithMembers(db, reg) {
@@ -546,7 +572,7 @@ export default {
       if (env.UPI_PAYEE_NAME && !settings.upi_payee_name) settings.upi_payee_name = env.UPI_PAYEE_NAME;
 
       const { results: evRows } = await db.prepare('SELECT * FROM events ORDER BY sort_order ASC').all();
-      const events = await Promise.all((evRows || []).map((r) => formatEventRow(db, r)));
+      const events = await formatAllEventRows(db, evRows || []);
       const paidTeams = await db.prepare(`SELECT COUNT(*) AS c FROM registrations WHERE payment_status = 'PAID'`).first();
       const paidMembers = await db
         .prepare(`SELECT COALESCE(SUM(member_count), 0) AS s FROM registrations WHERE payment_status = 'PAID'`)
@@ -687,7 +713,7 @@ export default {
         .map((x) => `${x.event_name} ×${x.team_count}`)
         .join(', ')}`.slice(0, 220);
 
-      const refId = `NAIS-2027-${Math.floor(1000 + Math.random() * 9000)}`;
+      const refId = generateUniqueRefIdWorker();
       const now = new Date().toISOString();
       const inserted = await db
         .prepare(
@@ -819,7 +845,7 @@ export default {
       });
       if (conflict) return json({ ok: false, error: conflict }, 409);
 
-      const refId = `NAIS-2027-${Math.floor(1000 + Math.random() * 9000)}`;
+      const refId = generateUniqueRefIdWorker();
       const now = new Date().toISOString();
       const inserted = await db
         .prepare(
@@ -908,8 +934,8 @@ export default {
 
       if (accountHolderName.length < 2) return json({ ok: false, error: 'Please enter the Bank Account Holder Name.' }, 400);
       if (bankName.length < 2) return json({ ok: false, error: 'Please enter the Bank Name used for transfer.' }, 400);
-      if (reg.expected_amount > 0 && (utrClean.length < 6 || !/^[A-Z0-9_-]+$/.test(utrClean))) {
-        return json({ ok: false, error: 'Enter a valid UPI Transaction / UTR ID.' }, 400);
+      if (utrClean && (utrClean.length < 4 || utrClean.length > 40 || !/^[A-Z0-9_-]+$/.test(utrClean))) {
+        return json({ ok: false, error: 'If entering a UTR / UPI Transaction ID, use 4–40 alphanumeric characters (or leave blank and upload your screenshot).' }, 400);
       }
 
       const regFull = await getRegWithMembers(db, reg);
@@ -922,10 +948,10 @@ export default {
       });
       if (conflict) return json({ ok: false, error: conflict }, 409);
 
-      if (reg.expected_amount > 0 && !isBulk) {
+      if (utrClean && reg.expected_amount > 0 && !isBulk) {
         const dup = await db
           .prepare(
-            `SELECT ref_id FROM registrations WHERE UPPER(utr_number) = ? AND payment_status != 'REJECTED' AND is_bulk_payment = 0 AND id != ?`,
+            `SELECT ref_id FROM registrations WHERE UPPER(utr_number) = ? AND utr_number != '' AND payment_status != 'REJECTED' AND is_bulk_payment = 0 AND id != ?`,
           )
           .bind(utrClean, reg.id)
           .first();

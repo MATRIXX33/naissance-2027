@@ -82,6 +82,12 @@ CREATE TABLE IF NOT EXISTS email_outbox (
   created_at TEXT NOT NULL
 );
 
+CREATE INDEX IF NOT EXISTS idx_reg_status_type ON registrations(payment_status, registration_type, degree_level);
+CREATE INDEX IF NOT EXISTS idx_reg_utr ON registrations(utr_number);
+CREATE INDEX IF NOT EXISTS idx_reg_email ON registrations(email);
+CREATE INDEX IF NOT EXISTS idx_tm_regid ON team_members(registration_id);
+CREATE INDEX IF NOT EXISTS idx_tm_phone ON team_members(phone);
+
 INSERT OR IGNORE INTO settings (key, value) VALUES
   ('upi_vpa', 'br94862c@fbl'),
   ('upi_payee_name', 'SDM Institute of Management Development'),

@@ -335,6 +335,7 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
       const html = await pageResp.text();
       assert.ok(!html.includes('admin.html'), `Public page ${p} must not expose Admin link`);
       assert.ok(!html.includes('Confirmed Teams'), `Confirmed Teams should be removed on ${p}`);
+      assert.ok(!/host institution/i.test(html), `Host Institution label must be removed on ${p}`);
       assert.ok(html.includes('the IGNITE:'), `Branding should say the IGNITE on ${p}`);
     }
     const themeHtml = await (await fetch(`${baseUrl}/theme`)).text();
@@ -390,12 +391,14 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
       })
     ).json();
     assert.equal(contInit.ok, true);
+    assert.match(contInit.ref_id, /^NAIS-2027-[A-Z0-9]{6}$/);
     assert.equal(contInit.registration_type, 'CONTINGENT');
     assert.equal(contInit.is_package_discount, true);
     assert.equal(contInit.standard_fee, 9300);
     assert.equal(contInit.expected_amount, 5000);
     assert.equal(contInit.savings, 4300);
 
+    // Optional UTR: blank UTR succeeds when screenshot, account holder, and bank name are provided
     const contProof = await (
       await fetch(`${baseUrl}/api/registrations/submit-payment`, {
         method: 'POST',
@@ -404,7 +407,7 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
           ref_id: contInit.ref_id,
           account_holder_name: 'Nikhil Rao',
           bank_name: 'HDFC Bank',
-          utr_number: 'CONT99887766',
+          utr_number: '',
           claimed_amount: 5000,
           bulk_note: 'Full 12-event PG contingent Early Bird',
           screenshot_data_url: TINY_PNG_DATA_URL,
@@ -412,6 +415,7 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
       })
     ).json();
     assert.equal(contProof.ok, true);
+    assert.equal(contProof.utr_number, '');
 
     // 13. Combined Category + Arena + Status Export Filtering!
     // Pending filter with Category=CONTINGENT and Arena=aureon must include contInit!

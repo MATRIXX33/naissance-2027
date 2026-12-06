@@ -436,6 +436,14 @@ export function initDatabase(dbPath = DEFAULT_DB_PATH, configDefaults = {}) {
     db.exec(`ALTER TABLE team_members ADD COLUMN phone TEXT NOT NULL DEFAULT ''`);
   }
 
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_reg_status_type ON registrations(payment_status, registration_type, degree_level);
+    CREATE INDEX IF NOT EXISTS idx_reg_utr ON registrations(utr_number);
+    CREATE INDEX IF NOT EXISTS idx_reg_email ON registrations(email);
+    CREATE INDEX IF NOT EXISTS idx_tm_regid ON team_members(registration_id);
+    CREATE INDEX IF NOT EXISTS idx_tm_phone ON team_members(phone);
+  `);
+
   const defaultSettings = {
     upi_vpa: configDefaults.upiVpa || 'br94862c@fbl',
     upi_payee_name: configDefaults.upiPayeeName || 'SDM Institute of Management Development',
@@ -546,13 +554,16 @@ export function formatEventRow(row, db) {
 }
 
 export function generateUniqueRefId(db) {
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   for (let i = 0; i < 10; i++) {
-    const num = Math.floor(1000 + Math.random() * 9000);
-    const ref = `NAIS-2027-${num}`;
+    const bytes = crypto.randomBytes(6);
+    let code = '';
+    for (let b = 0; b < 6; b++) code += alphabet[bytes[b] % alphabet.length];
+    const ref = `NAIS-2027-${code}`;
     const existing = db.prepare('SELECT 1 FROM registrations WHERE ref_id = ?').get(ref);
     if (!existing) return ref;
   }
-  return `NAIS-2027-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  return `NAIS-2027-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 }
 
 export function signEntryToken(refId, eventId, secret) {

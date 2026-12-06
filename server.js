@@ -250,6 +250,10 @@ function findActiveParticipantConflicts(db, { collegeName, candidates, checkEmai
       return `${cand.name} from ${collegeName} is already registered in ${hit.event_name} (${hit.ref_id}). One person cannot register for multiple events.`;
     }
   }
+  if (contactP10 && phoneIndex.has(contactP10)) {
+    const hit = phoneIndex.get(contactP10);
+    return `Contact phone "${checkContactPhone}" is already registered in ${hit.event_name} (${hit.ref_id}). One person cannot register for multiple events.`;
+  }
   return null;
 }
 
@@ -742,10 +746,10 @@ export function createAppServer(options = {}) {
         if (bankName.length < 2) {
           return sendJson(res, 400, { ok: false, error: 'Please enter the Bank Name used for transfer.' });
         }
-        if (reg.expected_amount > 0 && (utrClean.length < 6 || utrClean.length > 32 || !/^[A-Z0-9_-]+$/.test(utrClean))) {
+        if (utrClean && (utrClean.length < 4 || utrClean.length > 40 || !/^[A-Z0-9_-]+$/.test(utrClean))) {
           return sendJson(res, 400, {
             ok: false,
-            error: 'Please enter a valid UPI Transaction / UTR Reference ID (at least 6 alphanumeric characters).',
+            error: 'If entering a UTR / UPI Transaction ID, use 4–40 alphanumeric characters (or leave blank and attach your screenshot).',
           });
         }
 
@@ -761,11 +765,11 @@ export function createAppServer(options = {}) {
           return sendJson(res, 409, { ok: false, error: conflict });
         }
 
-        if (reg.expected_amount > 0 && !isBulk) {
+        if (utrClean && reg.expected_amount > 0 && !isBulk) {
           const dup = db
             .prepare(
               `SELECT ref_id FROM registrations
-               WHERE UPPER(utr_number) = ? AND payment_status != 'REJECTED' AND is_bulk_payment = 0 AND id != ?`,
+               WHERE UPPER(utr_number) = ? AND utr_number != '' AND payment_status != 'REJECTED' AND is_bulk_payment = 0 AND id != ?`,
             )
             .get(utrClean, reg.id);
           if (dup) {
