@@ -1206,12 +1206,16 @@ export default {
       const rejectMatch = pathname.match(/^\/api\/admin\/registrations\/([^/]+)\/reject$/);
       if (rejectMatch && request.method === 'POST') {
         const refId = decodeURIComponent(rejectMatch[1]).toUpperCase();
+        const reg = await db.prepare('SELECT * FROM registrations WHERE UPPER(ref_id) = ?').bind(refId).first();
+        if (!reg) return json({ ok: false, error: 'Registration not found.' }, 404);
         const body = await request.json().catch(() => ({}));
         await db
-          .prepare(`UPDATE registrations SET payment_status = 'REJECTED', admin_note = ?, updated_at = ? WHERE UPPER(ref_id) = ?`)
-          .bind(String(body.admin_note || 'UTR verification failed.'), new Date().toISOString(), refId)
+          .prepare(`UPDATE registrations SET payment_status = 'REJECTED', admin_note = ?, updated_at = ? WHERE id = ?`)
+          .bind(String(body.admin_note || 'UTR verification failed.'), new Date().toISOString(), reg.id)
           .run();
-        return json({ ok: true, ref_id: refId, payment_status: 'REJECTED' });
+        const updated = await getRegWithMembers(db, await db.prepare('SELECT * FROM registrations WHERE id = ?').bind(reg.id).first());
+        await syncAppsScript(env, { action: 'sync_registration', registration: updated });
+        return json({ ok: true, ref_id: reg.ref_id, payment_status: 'REJECTED' });
       }
 
       const checkinMatch = pathname.match(/^\/api\/admin\/registrations\/([^/]+)\/checkin$/);
@@ -1225,6 +1229,8 @@ export default {
           .prepare('UPDATE registrations SET checked_in = ?, checked_in_at = ?, updated_at = ? WHERE id = ?')
           .bind(next, now, new Date().toISOString(), reg.id)
           .run();
+        const updated = await getRegWithMembers(db, await db.prepare('SELECT * FROM registrations WHERE id = ?').bind(reg.id).first());
+        await syncAppsScript(env, { action: 'sync_registration', registration: updated });
         return json({ ok: true, ref_id: reg.ref_id, checked_in: Boolean(next), checked_in_at: now });
       }
 

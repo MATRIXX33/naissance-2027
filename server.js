@@ -1025,6 +1025,8 @@ export function createAppServer(options = {}) {
             new Date().toISOString(),
             reg.id,
           );
+          const full = getRegistrationWithMembers(db, db.prepare('SELECT * FROM registrations WHERE id = ?').get(reg.id));
+          await syncToAppsScript({ action: 'sync_registration', registration: full });
           return sendJson(res, 200, { ok: true, ref_id: reg.ref_id, checked_in: Boolean(nextState), checked_in_at: now });
         }
 
