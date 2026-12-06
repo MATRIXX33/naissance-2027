@@ -1069,7 +1069,10 @@
       if (el('mob-pill-mode')) el('mob-pill-mode').textContent = `${deg} TEAM`;
       if (el('mob-pill-title')) el('mob-pill-title').textContent = 'Choose an Arena';
       if (el('mob-pill-fee')) el('mob-pill-fee').textContent = '₹0';
-      if (el('mobile-arena-info')) el('mobile-arena-info').innerHTML = '';
+      if (el('mobile-arena-info')) {
+        el('mobile-arena-info').innerHTML = '';
+        el('mobile-arena-info').hidden = true;
+      }
       el('sum-coordinators-box').hidden = true;
       syncLiveDossierRoster();
       return;
@@ -1097,6 +1100,7 @@
     if (el('mob-pill-fee')) el('mob-pill-fee').textContent = formatInr(ev.team_fee);
     if (el('mobile-arena-info')) {
       el('mobile-arena-info').innerHTML = `<strong>${escapeHtml(sizeText)}</strong> · ${escapeHtml(ev.day_label)} · ${escapeHtml(ev.prize_summary)}`;
+      el('mobile-arena-info').hidden = false;
     }
 
     el('sum-coordinators-list').innerHTML = ev.coordinators
