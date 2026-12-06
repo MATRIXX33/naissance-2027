@@ -145,14 +145,14 @@ export const SEED_EVENTS = [
   },
   {
     id: 'ignyx',
-    name: 'IGNYX',
+    name: 'INFERNUS',
     subtitle: 'Human Resources',
     category: 'management',
     eligibility: 'PG',
     day_label: 'Days 1 & 2 · 5–6 Feb 2027',
     tagline: 'The Rise of the Syndicate',
     description:
-      'Inspired by the power of a single spark, IGNYX invites you on an extraordinary journey of transformation, leadership and organisational excellence. Navigate the challenges of recruitment, talent management, teamwork and organisational development. Overcome unexpected obstacles, make critical decisions and transform individual potential into collective power.',
+      'Inspired by the power of a single spark, INFERNUS invites you on an extraordinary journey of transformation, leadership and organisational excellence. Navigate the challenges of recruitment, talent management, teamwork and organisational development. Overcome unexpected obstacles, make critical decisions and transform individual potential into collective power.',
     min_members: 2,
     max_members: 2,
     team_fee: 800,
@@ -379,6 +379,8 @@ export function initDatabase(dbPath = DEFAULT_DB_PATH, configDefaults = {}) {
       expected_amount INTEGER NOT NULL,
       claimed_amount INTEGER,
       utr_number TEXT,
+      account_holder_name TEXT NOT NULL DEFAULT '',
+      bank_name TEXT NOT NULL DEFAULT '',
       is_bulk_payment INTEGER NOT NULL DEFAULT 0,
       bulk_note TEXT NOT NULL DEFAULT '',
       screenshot_data TEXT NOT NULL DEFAULT '',
@@ -399,6 +401,7 @@ export function initDatabase(dbPath = DEFAULT_DB_PATH, configDefaults = {}) {
       registration_id INTEGER NOT NULL REFERENCES registrations(id) ON DELETE CASCADE,
       member_order INTEGER NOT NULL,
       name TEXT NOT NULL,
+      phone TEXT NOT NULL DEFAULT '',
       college_year TEXT NOT NULL,
       is_leader INTEGER NOT NULL DEFAULT 0
     );
@@ -422,10 +425,24 @@ export function initDatabase(dbPath = DEFAULT_DB_PATH, configDefaults = {}) {
   if (!regCols.includes('contingent_events_json')) {
     db.exec(`ALTER TABLE registrations ADD COLUMN contingent_events_json TEXT NOT NULL DEFAULT '[]'`);
   }
+  if (!regCols.includes('account_holder_name')) {
+    db.exec(`ALTER TABLE registrations ADD COLUMN account_holder_name TEXT NOT NULL DEFAULT ''`);
+  }
+  if (!regCols.includes('bank_name')) {
+    db.exec(`ALTER TABLE registrations ADD COLUMN bank_name TEXT NOT NULL DEFAULT ''`);
+  }
+  const memCols = db.prepare(`PRAGMA table_info(team_members)`).all().map((c) => c.name);
+  if (!memCols.includes('phone')) {
+    db.exec(`ALTER TABLE team_members ADD COLUMN phone TEXT NOT NULL DEFAULT ''`);
+  }
 
   const defaultSettings = {
-    upi_vpa: configDefaults.upiVpa || 'naissance2027@sdmimd',
-    upi_payee_name: configDefaults.upiPayeeName || 'SDMIMD NAISSANCE 2027',
+    upi_vpa: configDefaults.upiVpa || 'br94862c@fbl',
+    upi_payee_name: configDefaults.upiPayeeName || 'SDM Institute of Management Development',
+    bank_account_name: 'SDM Institute of Management Development',
+    bank_account_no: '16890100038823',
+    bank_branch: 'The Federal Bank Limited, Jayalakshmipuram, Mysuru',
+    bank_ifsc: 'FDRL0001689',
     fest_title: 'NAISSANCE 2027',
     fest_theme: 'the IGNITE: Beyond Business',
     fest_dates: '5th – 6th February 2027',

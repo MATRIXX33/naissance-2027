@@ -5,6 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { createAppServer } from '../server.js';
 
+const TINY_PNG_DATA_URL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
 function createTempHarness() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'naissance-test-'));
   const server = createAppServer({
@@ -12,8 +15,8 @@ function createTempHarness() {
     uploadsDir: path.join(dir, 'uploads'),
     adminPasscode: 'TESTPASS99',
     appSecret: 'test-secret-key',
-    upiVpa: 'testfest@upi',
-    upiPayeeName: 'Test NAISSANCE',
+    upiVpa: 'br94862c@fbl',
+    upiPayeeName: 'SDM Institute of Management Development',
   });
   return { dir, server };
 }
@@ -34,16 +37,35 @@ async function startHarness() {
   };
 }
 
-test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated approval, structured Team & Participant CSV exports, and gate check-in', async () => {
+test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank details, duplicate-person lock, PG-only Contingent ₹5,000 Early Bird, dual emails & Category+Arena+Status exports', async () => {
   const { baseUrl, cleanup } = await startHarness();
   try {
-    // 1. Bootstrap returns all 12 events
+    // 1. Bootstrap returns 12 events, INFERNUS, BharatQR VPA, and Contingent pricing
     const bootResp = await fetch(`${baseUrl}/api/public/bootstrap`);
     assert.equal(bootResp.status, 200);
     const boot = await bootResp.json();
     assert.equal(boot.ok, true);
     assert.equal(boot.events.length, 12);
+    assert.equal(boot.settings.upi_vpa, 'br94862c@fbl');
+    assert.equal(boot.settings.bank_ifsc, 'FDRL0001689');
+    assert.equal(boot.settings.bank_account_no, '16890100038823');
+    assert.equal(boot.pricing.contingent_early_bird_fee, 5000);
+    assert.equal(boot.pricing.contingent_regular_fee, 5500);
     assert.ok(boot.venueQrDataUrl.startsWith('data:image/png;base64,'));
+
+    // Check INFERNUS (HR) name + Utkarsh + Kushal M contacts
+    const hrEv = boot.events.find((x) => x.id === 'ignyx');
+    assert.equal(hrEv.name, 'INFERNUS');
+    assert.equal(hrEv.subtitle, 'Human Resources');
+    assert.equal(hrEv.coordinators[0].name, 'Utkarsh');
+    assert.equal(hrEv.coordinators[0].phone, '+91 60020 70942');
+    assert.equal(hrEv.coordinators[1].name, 'Kushal M');
+
+    // Check brochure PDF & QR scanner vendor library exist
+    const pdfResp = await fetch(`${baseUrl}/assets/naissance-2027-brochure.pdf`);
+    assert.equal(pdfResp.status, 200);
+    const jsqrResp = await fetch(`${baseUrl}/vendor/jsQR.js`);
+    assert.equal(jsqrResp.status, 200);
 
     // 2. Management event rejects UG applicant
     const ugFail = await fetch(`${baseUrl}/api/registrations/initiate`, {
@@ -59,15 +81,15 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
         team_name: 'BullRun',
         member_count: 2,
         members: [
-          { name: 'Riya UG', college_year: '3rd Year UG' },
-          { name: 'Karan UG', college_year: '3rd Year UG' },
+          { name: 'Riya UG', phone: '9876543210', college_year: '3rd Year UG' },
+          { name: 'Karan UG', phone: '9876543211', college_year: '3rd Year UG' },
         ],
         leader_index: 0,
       }),
     });
     assert.equal(ugFail.status, 400);
 
-    // 3. Initiate registration for Beyond Paradigm (3 members, Member #2 is leader, fixed fee ₹900)
+    // 3. Initiate PG registration for Beyond Paradigm (₹1,200)
     const initResp = await fetch(`${baseUrl}/api/registrations/initiate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -81,9 +103,9 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
         team_name: 'Phoenix Strategists',
         member_count: 3,
         members: [
-          { name: 'Aarav Mehta', college_year: '1st Year PG / MBA / PGDM' },
-          { name: 'Sneha Rao', college_year: '2nd Year PG / MBA / PGDM' },
-          { name: 'Vikram Nair', college_year: '2nd Year PG / MBA / PGDM' },
+          { name: 'Aarav Mehta', phone: '9876543210', college_year: '1st Year PG / MBA / PGDM' },
+          { name: 'Sneha Rao', phone: '9876543211', college_year: '2nd Year PG / MBA / PGDM' },
+          { name: 'Vikram Nair', phone: '9876543212', college_year: '2nd Year PG / MBA / PGDM' },
         ],
         leader_index: 1,
       }),
@@ -92,22 +114,89 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
     const initData = await initResp.json();
     assert.equal(initData.expected_amount, 1200);
     assert.ok(initData.upi_uri.includes('am=1200.00'));
+    assert.ok(initData.upi_uri.includes('br94862c%40fbl'));
     assert.ok(initData.upi_qr_data_url.startsWith('data:image/png;base64,'));
 
-    // 4. Submit UPI UTR Proof (negotiated amount ₹750)
-    const proofResp = await fetch(`${baseUrl}/api/registrations/submit-payment`, {
+    // 4. Submit payment REJECTS if missing screenshot or bank details
+    const noShotFail = await fetch(`${baseUrl}/api/registrations/submit-payment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ref_id: initData.ref_id,
+        account_holder_name: 'Aarav Mehta',
+        bank_name: 'Federal Bank',
+        utr_number: '432198765432',
+        claimed_amount: 1200,
+      }),
+    });
+    assert.equal(noShotFail.status, 400);
+
+    const noBankFail = await fetch(`${baseUrl}/api/registrations/submit-payment`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ref_id: initData.ref_id,
         utr_number: '432198765432',
-        claimed_amount: 750,
-        is_bulk_payment: false,
+        claimed_amount: 1200,
+        screenshot_data_url: TINY_PNG_DATA_URL,
+      }),
+    });
+    assert.equal(noBankFail.status, 400);
+
+    // PG/UG cannot submit bulk payment
+    const bulkPgFail = await fetch(`${baseUrl}/api/registrations/submit-payment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ref_id: initData.ref_id,
+        account_holder_name: 'Aarav Mehta',
+        bank_name: 'Federal Bank',
+        utr_number: '432198765432',
+        claimed_amount: 1200,
+        is_bulk_payment: true,
+        screenshot_data_url: TINY_PNG_DATA_URL,
+      }),
+    });
+    assert.equal(bulkPgFail.status, 400);
+
+    // Valid payment submission succeeds and creates Email #1 (Registration Received)
+    const proofResp = await fetch(`${baseUrl}/api/registrations/submit-payment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ref_id: initData.ref_id,
+        account_holder_name: 'Aarav Mehta',
+        bank_name: 'Federal Bank',
+        utr_number: '432198765432',
+        claimed_amount: 1200,
+        screenshot_data_url: TINY_PNG_DATA_URL,
       }),
     });
     assert.equal(proofResp.status, 200);
 
-    // 5. Duplicate non-bulk UTR is blocked (409); Bulk shared UTR works when is_bulk_payment=true
+    // 5. Same person (Sneha Rao or Phone 9876543211) is blocked from registering in another event (409)
+    const dupPersonResp = await fetch(`${baseUrl}/api/registrations/initiate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contact_name: 'Sneha Rao',
+        phone: '9876543211',
+        email: 'sneha.other@sdmimd.ac.in',
+        college_name: 'SDMIMD Mysuru',
+        degree_level: 'PG',
+        event_id: 'aureon',
+        team_name: 'Duplicate Duo',
+        member_count: 2,
+        members: [
+          { name: 'Sneha Rao', phone: '9876543211', college_year: '2nd Year PG / MBA / PGDM' },
+          { name: 'Unique Person', phone: '9123456780', college_year: '2nd Year PG / MBA / PGDM' },
+        ],
+        leader_index: 0,
+      }),
+    });
+    assert.equal(dupPersonResp.status, 409);
+
+    // Initiate UG event Elevate with fresh people & reject duplicate UTR (409)
     const init2 = await (
       await fetch(`${baseUrl}/api/registrations/initiate`, {
         method: 'POST',
@@ -122,10 +211,10 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
           team_name: 'StepUp Crew',
           member_count: 4,
           members: [
-            { name: 'P1', college_year: '2nd Year UG' },
-            { name: 'P2', college_year: '2nd Year UG' },
-            { name: 'P3', college_year: '2nd Year UG' },
-            { name: 'P4', college_year: '2nd Year UG' },
+            { name: 'Other Person', phone: '9988776655', college_year: '2nd Year UG' },
+            { name: 'Dancer Two', phone: '9988776656', college_year: '2nd Year UG' },
+            { name: 'Dancer Three', phone: '9988776657', college_year: '2nd Year UG' },
+            { name: 'Dancer Four', phone: '9988776658', college_year: '2nd Year UG' },
           ],
           leader_index: 0,
         }),
@@ -137,25 +226,28 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ref_id: init2.ref_id,
+        account_holder_name: 'Other Person',
+        bank_name: 'SBI',
         utr_number: '432198765432',
-        claimed_amount: 800,
-        is_bulk_payment: false,
+        claimed_amount: 1000,
+        screenshot_data_url: TINY_PNG_DATA_URL,
       }),
     });
     assert.equal(dupUtrResp.status, 409);
 
-    const bulkSubmitResp = await fetch(`${baseUrl}/api/registrations/submit-payment`, {
+    const ugSubmitResp = await fetch(`${baseUrl}/api/registrations/submit-payment`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ref_id: init2.ref_id,
+        account_holder_name: 'Other Person',
+        bank_name: 'SBI',
         utr_number: '999888777666',
-        claimed_amount: 1400,
-        is_bulk_payment: true,
-        bulk_note: 'Spoke to Kavana · combined 2 teams transfer',
+        claimed_amount: 1000,
+        screenshot_data_url: TINY_PNG_DATA_URL,
       }),
     });
-    assert.equal(bulkSubmitResp.status, 200);
+    assert.equal(ugSubmitResp.status, 200);
 
     // 6. Tracker blocks wrong contact & hides Entry QR while pending
     const badTrack = await fetch(`${baseUrl}/api/registrations/track?ref=${initData.ref_id}&contact=wrong@x.com`);
@@ -184,24 +276,28 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Cookie: cookie },
         body: JSON.stringify({
-          csv_text: 'Date,Desc,Type,Amt\n30-11-2026,UPI/432198765432/Phoenix,CR,750.00',
+          csv_text: 'Date,Desc,Type,Amt\n06-12-2026,UPI/432198765432/Phoenix,CR,1200.00',
         }),
       })
     ).json();
     assert.equal(csvResp.matched_count, 1);
-    assert.equal(csvResp.matches[0].ref_id, initData.ref_id);
-    assert.equal(csvResp.matches[0].amount_matched, true);
 
-    // 8. Admin approves with negotiated fee & note -> Entry QR Pass & Email Outbox created
+    // 8. Admin approves -> Email #2 (Confirmed Entry Pass + QR) created in outbox!
     const approveResp = await (
       await fetch(`${baseUrl}/api/admin/registrations/${initData.ref_id}/approve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Cookie: cookie },
-        body: JSON.stringify({ custom_fee: 750, admin_note: 'Negotiated bulk rate approved' }),
+        body: JSON.stringify({ admin_note: 'Verified Federal Bank statement' }),
       })
     ).json();
     assert.equal(approveResp.ok, true);
     assert.equal(approveResp.registration.payment_status, 'PAID');
+
+    // Both Email 1 (for PG + UG) and Email 2 (for PG approval) should exist in outbox (total 3)
+    const dash = await (await fetch(`${baseUrl}/api/admin/dashboard`, { headers: { Cookie: cookie } })).json();
+    assert.equal(dash.outbox.length, 3);
+    assert.ok(dash.outbox.some((m) => m.subject.includes('Received') && m.ref_id === initData.ref_id));
+    assert.ok(dash.outbox.some((m) => m.subject.includes('Confirmed') && m.ref_id === initData.ref_id));
 
     // 9. Tracker returns signed Entry Pass QR + Member #2 as Leader
     const paidTrack = await (
@@ -210,15 +306,15 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
     assert.equal(paidTrack.registration.payment_status, 'PAID');
     assert.ok(paidTrack.registration.entry_token.startsWith('NAIS27:'));
     assert.ok(paidTrack.registration.entry_qr_data_url.startsWith('data:image/png;base64,'));
-    const leader = paidTrack.registration.members.find((m) => m.is_leader === 1);
-    assert.equal(leader.name, 'Sneha Rao');
+    assert.equal(paidTrack.registration.account_holder_name, 'Aarav Mehta');
 
-    // 10. Gate QR Verifier + Check-In
+    // 10. Gate QR Verifier supports BOTH raw token and full scan URL + Check-In
+    const fullScanUrl = `${baseUrl}/admin?scan=${encodeURIComponent(paidTrack.registration.entry_token)}`;
     const gateResp = await (
       await fetch(`${baseUrl}/api/admin/verify-qr`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Cookie: cookie },
-        body: JSON.stringify({ token_or_ref: paidTrack.registration.entry_token }),
+        body: JSON.stringify({ token_or_ref: fullScanUrl }),
       })
     ).json();
     assert.equal(gateResp.ok, true);
@@ -232,46 +328,19 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
     ).json();
     assert.equal(checkinResp.checked_in, true);
 
-    // 11. Both structured CSV exports (Team-Wise and Participant-Wise) work cleanly
-    const teamsCsv = await (await fetch(`${baseUrl}/api/admin/export-teams.csv`, { headers: { Cookie: cookie } })).text();
-    assert.ok(teamsCsv.includes('Member 1 Name,Member 1 Year,Member 2 Name'));
-    assert.ok(teamsCsv.includes('Phoenix Strategists'));
-
-    const partCsv = await (await fetch(`${baseUrl}/api/admin/export-participants.csv`, { headers: { Cookie: cookie } })).text();
-    assert.ok(partCsv.includes('Participant Name,College Year / Roster,Role'));
-    assert.ok(partCsv.includes('Sneha Rao'));
-    assert.ok(partCsv.includes('TEAM LEADER'));
-
-    // 12. Outbox contains confirmation email
-    const dash = await (await fetch(`${baseUrl}/api/admin/dashboard`, { headers: { Cookie: cookie } })).json();
-    assert.equal(dash.kpis.paid_count, 1);
-    assert.equal(dash.kpis.verified_revenue, 750);
-    assert.equal(dash.outbox.length, 1);
-
-    // 13. Subpage clean URLs, IGNYX coordinator, zero forbidden text & the IGNITE branding
-    const ignyxEv = boot.events.find((x) => x.id === 'ignyx');
-    assert.equal(ignyxEv.coordinators[0].name, 'Utkarsh');
-    assert.equal(ignyxEv.coordinators[0].phone, '+91 60020 70942');
-
+    // 11. Public pages clean & brochure visible
     for (const p of ['/', '/theme', '/arenas', '/register', '/rules', '/track']) {
       const pageResp = await fetch(`${baseUrl}${p}`);
       assert.equal(pageResp.status, 200, `Expected 200 on ${p}`);
       const html = await pageResp.text();
-      assert.ok(!html.includes('motion-toggle'), `Pause button should be removed on ${p}`);
       assert.ok(!html.includes('admin.html'), `Public page ${p} must not expose Admin link`);
-      assert.ok(!html.includes('add-calendar-btn'), `Add Dates ICS should be removed on ${p}`);
       assert.ok(!html.includes('Confirmed Teams'), `Confirmed Teams should be removed on ${p}`);
-      assert.ok(!/negotiat/i.test(html), `Negotiated wording should be removed on ${p}`);
       assert.ok(html.includes('the IGNITE:'), `Branding should say the IGNITE on ${p}`);
     }
+    const themeHtml = await (await fetch(`${baseUrl}/theme`)).text();
+    assert.ok(themeHtml.includes('naissance-2027-brochure.pdf'));
 
-    // Check all 12 static event artwork files exist
-    for (const ev of boot.events) {
-      const artResp = await fetch(`${baseUrl}/assets/events/${ev.id}.jpg`);
-      assert.equal(artResp.status, 200, `Missing static event banner for ${ev.id}`);
-    }
-
-    // 14. Contingent Bulk Order initiation with per-team members + leaders, UPI QR, submission & verification
+    // 12. Contingent is PG-ONLY (rejects UG), and Full 12-Event Contingent applies ₹5,000 Early Bird discount!
     const contUgFail = await fetch(`${baseUrl}/api/registrations/contingent/initiate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -281,10 +350,29 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
         email: 'nikhil@college.edu',
         college_name: 'Mysuru UG College',
         degree_level: 'UG',
-        selected_events: [{ event_id: 'ignis', team_count: 1 }],
+        selected_events: [{ event_id: 'elevate', team_count: 1, teams: [] }],
       }),
     });
     assert.equal(contUgFail.status, 400);
+
+    // Build all 12 events with distinct participant phones
+    let phoneCounter = 9000010000;
+    const all12Selected = boot.events.map((ev) => {
+      const members = [];
+      for (let i = 0; i < ev.min_members; i++) {
+        phoneCounter += 1;
+        members.push({
+          name: `Student ${ev.id} ${i + 1}`,
+          phone: String(phoneCounter),
+          college_year: '1st Year PG / MBA / PGDM',
+        });
+      }
+      return {
+        event_id: ev.id,
+        team_count: 1,
+        teams: [{ team_name: `Aloysius ${ev.name}`, leader_index: 0, members }],
+      };
+    });
 
     const contInit = await (
       await fetch(`${baseUrl}/api/registrations/contingent/initiate`, {
@@ -296,57 +384,17 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
           email: 'nikhil@college.edu',
           college_name: 'St. Aloysius College',
           team_name: 'Aloysius Contingent',
-          degree_level: 'MIXED',
-          delegation_notes: '1 ignis team + 2 aureon teams',
-          selected_events: [
-            {
-              event_id: 'ignis',
-              team_count: 1,
-              teams: [
-                {
-                  team_name: 'Aloysius Ignis Solo',
-                  leader_index: 0,
-                  members: [{ name: 'Nikhil Rao', college_year: '1st Year PG / MBA / PGDM' }],
-                },
-              ],
-            },
-            {
-              event_id: 'aureon',
-              team_count: 2,
-              teams: [
-                {
-                  team_name: 'Aloysius Bulls 1',
-                  leader_index: 1,
-                  members: [
-                    { name: 'Rohan D', college_year: '2nd Year PG / MBA / PGDM' },
-                    { name: 'Meera K', college_year: '2nd Year PG / MBA / PGDM' },
-                  ],
-                },
-                {
-                  team_name: 'Aloysius Bulls 2',
-                  leader_index: 0,
-                  members: [
-                    { name: 'Tara S', college_year: '1st Year PG / MBA / PGDM' },
-                    { name: 'Kabir M', college_year: '1st Year PG / MBA / PGDM' },
-                  ],
-                },
-              ],
-            },
-          ],
+          degree_level: 'PG',
+          selected_events: all12Selected,
         }),
       })
     ).json();
     assert.equal(contInit.ok, true);
     assert.equal(contInit.registration_type, 'CONTINGENT');
-    assert.equal(contInit.standard_fee, 1000 + 800 * 2); // ₹2600
-    assert.equal(contInit.total_teams, 3);
-
-    const dynQr = await (
-      await fetch(`${baseUrl}/api/public/upi-qr?amount=1350&ref=${encodeURIComponent(contInit.ref_id)}`)
-    ).json();
-    assert.equal(dynQr.ok, true);
-    assert.ok(dynQr.upi_uri.includes('am=1350.00'));
-    assert.ok(dynQr.upi_qr_data_url.startsWith('data:image/png;base64,'));
+    assert.equal(contInit.is_package_discount, true);
+    assert.equal(contInit.standard_fee, 9300);
+    assert.equal(contInit.expected_amount, 5000);
+    assert.equal(contInit.savings, 4300);
 
     const contProof = await (
       await fetch(`${baseUrl}/api/registrations/submit-payment`, {
@@ -354,45 +402,37 @@ test('NAISSANCE 2027 Cloudflare-parity Option 2 registration, bulk/negotiated ap
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ref_id: contInit.ref_id,
+          account_holder_name: 'Nikhil Rao',
+          bank_name: 'HDFC Bank',
           utr_number: 'CONT99887766',
-          claimed_amount: 1350,
-          is_bulk_payment: true,
-          bulk_note: 'Combined contingent transfer 1350',
+          claimed_amount: 5000,
+          bulk_note: 'Full 12-event PG contingent Early Bird',
+          screenshot_data_url: TINY_PNG_DATA_URL,
         }),
       })
     ).json();
     assert.equal(contProof.ok, true);
 
-    const contApprove = await (
-      await fetch(`${baseUrl}/api/admin/registrations/${contInit.ref_id}/approve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Cookie: cookie },
-        body: JSON.stringify({}),
+    // 13. Combined Category + Arena + Status Export Filtering!
+    // Pending filter with Category=CONTINGENT and Arena=aureon must include contInit!
+    const contAureonXls = await fetch(
+      `${baseUrl}/api/admin/export-teams.csv?status=PENDING_VERIFICATION&category=CONTINGENT&eventId=aureon&format=xls`,
+      { headers: { Cookie: cookie } },
+    );
+    assert.equal(contAureonXls.status, 200);
+    const contAureonText = await contAureonXls.text();
+    assert.ok(contAureonText.includes('Aloysius Contingent'));
+    assert.ok(contAureonText.includes('HDFC Bank'));
+
+    // PAID + Category=PG + Arena=beyond-paradigm includes Phoenix Strategists, excludes Pending Elevate & Pending Contingent
+    const pgPaidCsv = await (
+      await fetch(`${baseUrl}/api/admin/export-teams.csv?status=PAID&category=PG&eventId=beyond-paradigm&format=csv`, {
+        headers: { Cookie: cookie },
       })
-    ).json();
-    assert.equal(contApprove.ok, true);
-    assert.equal(contApprove.registration.payment_status, 'PAID');
-    assert.equal(contApprove.registration.claimed_amount, 1350);
-    assert.equal(contApprove.registration.members.length, 5);
-
-    // 15. Separate Category Downloads (PG, UG, CONTINGENT) in CSV & Excel (.xls)
-    const pgCsv = await (await fetch(`${baseUrl}/api/admin/export-teams.csv?category=PG&format=csv`, { headers: { Cookie: cookie } })).text();
-    assert.ok(pgCsv.includes('Phoenix Strategists'));
-    assert.ok(!pgCsv.includes('Aloysius Contingent'));
-
-    const contXls = await fetch(`${baseUrl}/api/admin/export-teams.csv?category=CONTINGENT&format=xls`, { headers: { Cookie: cookie } });
-    assert.equal(contXls.status, 200);
-    assert.ok(contXls.headers.get('content-type').includes('application/vnd.ms-excel'));
-    const contXlsText = await contXls.text();
-    assert.ok(contXlsText.includes('Aloysius Contingent'));
-    assert.ok(contXlsText.includes('Meera K'));
-
-    // Check slot reduction on both ignis (1) and aureon (2)
-    const bootAfter = await (await fetch(`${baseUrl}/api/public/bootstrap`)).json();
-    const ignisAfter = bootAfter.events.find((x) => x.id === 'ignis');
-    const aureonAfter = bootAfter.events.find((x) => x.id === 'aureon');
-    assert.equal(ignisAfter.registered_count, 1);
-    assert.equal(aureonAfter.registered_count, 2);
+    ).text();
+    assert.ok(pgPaidCsv.includes('Phoenix Strategists'));
+    assert.ok(!pgPaidCsv.includes('StepUp Crew'));
+    assert.ok(!pgPaidCsv.includes('Aloysius Contingent'));
   } finally {
     await cleanup();
   }

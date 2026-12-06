@@ -111,10 +111,18 @@
     el('kpi-pending-rev').textContent = formatInr(kpis.pending_revenue);
     el('kpi-checked').textContent = String(kpis.checked_in_count);
 
-    const evOpts = events.map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} · ${escapeHtml(e.subtitle)}</option>`).join('');
+    const evOpts = events
+      .map((e, idx) => `<option value="${escapeHtml(e.id)}">${idx + 1}. ${escapeHtml(e.name)} — ${escapeHtml(e.subtitle)}</option>`)
+      .join('');
     const prevQEv = el('q-event-filter').value;
     el('q-event-filter').innerHTML = `<option value="ALL">All Arenas</option>${evOpts}`;
     if (prevQEv) el('q-event-filter').value = prevQEv;
+
+    if (el('exp-event')) {
+      const prevExpEv = el('exp-event').value;
+      el('exp-event').innerHTML = `<option value="ALL">All Arenas</option>${evOpts}`;
+      if (prevExpEv) el('exp-event').value = prevExpEv;
+    }
 
     el('set-upi-vpa').value = settings.upi_vpa || '';
     el('set-upi-name').value = settings.upi_payee_name || '';
@@ -125,45 +133,56 @@
   };
 
   const renderQueueTable = () => {
-    const statusFilter = el('q-status-filter').value;
-    const catFilter = el('q-category-filter')?.value || 'ALL';
-    const eventFilter = el('q-event-filter').value;
+    const statusSel = el('q-status-filter');
+    const statusFilter = statusSel.value;
+    const catFilter = el('exp-category')?.value || el('q-category-filter')?.value || 'ALL';
+    const eventFilter = el('exp-event')?.value || el('q-event-filter').value || 'ALL';
     const q = el('q-search').value.trim().toLowerCase();
 
-    const makeExportUrl = (base, category, format) => {
+    if (el('exp-status-badge')) {
+      const statusText = statusSel.options[statusSel.selectedIndex]?.text || statusFilter;
+      el('exp-status-badge').textContent = `Status Filter: ${statusText}`;
+    }
+
+    const makeExportUrl = (base, format) => {
       const p = new URLSearchParams();
       if (statusFilter !== 'ALL') p.set('status', statusFilter);
       if (eventFilter !== 'ALL') p.set('eventId', eventFilter);
-      if (category && category !== 'ALL') p.set('category', category);
+      if (catFilter !== 'ALL') p.set('category', catFilter);
       p.set('format', format);
       return `${base}?${p.toString()}`;
     };
 
-    if (el('export-pg-csv')) el('export-pg-csv').href = makeExportUrl('/api/admin/export-teams.csv', 'PG', 'csv');
-    if (el('export-pg-xls')) el('export-pg-xls').href = makeExportUrl('/api/admin/export-teams.csv', 'PG', 'xls');
-    if (el('export-ug-csv')) el('export-ug-csv').href = makeExportUrl('/api/admin/export-teams.csv', 'UG', 'csv');
-    if (el('export-ug-xls')) el('export-ug-xls').href = makeExportUrl('/api/admin/export-teams.csv', 'UG', 'xls');
-    if (el('export-cont-csv')) el('export-cont-csv').href = makeExportUrl('/api/admin/export-teams.csv', 'CONTINGENT', 'csv');
-    if (el('export-cont-xls')) el('export-cont-xls').href = makeExportUrl('/api/admin/export-teams.csv', 'CONTINGENT', 'xls');
-    if (el('export-participants-csv')) el('export-participants-csv').href = makeExportUrl('/api/admin/export-participants.csv', catFilter, 'csv');
-    if (el('export-participants-xls')) el('export-participants-xls').href = makeExportUrl('/api/admin/export-participants.csv', catFilter, 'xls');
+    if (el('export-teams-xls')) el('export-teams-xls').href = makeExportUrl('/api/admin/export-teams.csv', 'xls');
+    if (el('export-teams-csv')) el('export-teams-csv').href = makeExportUrl('/api/admin/export-teams.csv', 'csv');
+    if (el('export-participants-xls')) el('export-participants-xls').href = makeExportUrl('/api/admin/export-participants.csv', 'xls');
+    if (el('export-participants-csv')) el('export-participants-csv').href = makeExportUrl('/api/admin/export-participants.csv', 'csv');
 
     const rows = (state.dashboard?.registrations || []).filter((r) => {
       if (statusFilter !== 'ALL' && r.payment_status !== statusFilter) return false;
       const rCat = r.registration_type === 'CONTINGENT' ? 'CONTINGENT' : r.degree_level;
       if (catFilter !== 'ALL' && rCat !== catFilter) return false;
-      if (eventFilter !== 'ALL' && r.event_id !== eventFilter) return false;
+      if (eventFilter !== 'ALL') {
+        const matchPrimary = r.event_id === eventFilter;
+        const matchCont =
+          r.registration_type === 'CONTINGENT' &&
+          Array.isArray(r.contingent_events) &&
+          r.contingent_events.some((ce) => ce.event_id === eventFilter);
+        if (!matchPrimary && !matchCont) return false;
+      }
       if (!q) return true;
       const hay = [
         r.ref_id,
         r.utr_number,
+        r.account_holder_name,
+        r.bank_name,
         r.team_name,
         r.contact_name,
         r.phone,
         r.email,
         r.college_name,
         r.event_name,
-        r.members.map((m) => m.name).join(' '),
+        r.members.map((m) => `${m.name} ${m.phone || ''}`).join(' '),
       ]
         .join(' ')
         .toLowerCase();
@@ -187,7 +206,7 @@
         const membersHtml = r.members
           .map(
             (m) =>
-              `<div>${escapeHtml(m.name)} <span class="hint">(${escapeHtml(m.college_year)})</span>${
+              `<div>${escapeHtml(m.name)}${m.phone ? ` · <small class="hint">${escapeHtml(m.phone)}</small>` : ''} <span class="hint">(${escapeHtml(m.college_year)})</span>${
                 m.is_leader ? ' <span class="badge badge--extra">Leader</span>' : ''
               }</div>`,
           )
@@ -204,7 +223,7 @@
           <td>
             <strong>${escapeHtml(r.ref_id)}</strong><br>
             <span class="pass-status-pill ${badgeCls}" style="font-size:0.7rem;padding:0.15rem 0.5rem;display:inline-block;margin-block:0.35rem;">${escapeHtml(r.payment_status)}</span>
-            ${isContingent ? '<br><span class="badge badge--fee" style="margin-block-start:0.2rem;">CONTINGENT BULK</span>' : ''}
+            ${isContingent ? '<br><span class="badge badge--fee" style="margin-block-start:0.2rem;">PG CONTINGENT</span>' : ''}
             ${r.checked_in ? '<br><span class="badge badge--extra">Checked-In</span>' : ''}
             <div class="hint">${new Date(r.created_at).toLocaleString()}</div>
           </td>
@@ -217,12 +236,13 @@
           </td>
           <td>${membersHtml}</td>
           <td>
-            <div>${isContingent ? 'Calculated Total' : 'Std Event Fee'}: ${formatInr(r.standard_fee)}</div>
+            <div>${isContingent ? 'Individual Sum' : 'Std Event Fee'}: ${formatInr(r.standard_fee)}</div>
             <div><strong>Amount Transferred: ${formatInr(r.claimed_amount ?? r.expected_amount)}</strong></div>
+            ${r.account_holder_name ? `<div class="hint">Sender: ${escapeHtml(r.account_holder_name)} (${escapeHtml(r.bank_name || '—')})</div>` : ''}
             <div>UTR: <code>${escapeHtml(r.utr_number || '—')}</code></div>
             ${
               r.is_bulk_payment
-                ? `<span class="badge badge--mgmt" style="margin-block-start:0.25rem;">BULK / NEGOTIATED</span><div class="hint">${escapeHtml(r.bulk_note)}</div>`
+                ? `<span class="badge badge--mgmt" style="margin-block-start:0.25rem;">CONTINGENT PACKAGE</span><div class="hint">${escapeHtml(r.bulk_note)}</div>`
                 : ''
             }
             ${r.admin_note ? `<div class="hint" style="margin-block-start:0.25rem;">Note: ${escapeHtml(r.admin_note)}</div>` : ''}
@@ -275,11 +295,11 @@
         const reg = state.dashboard.registrations.find((x) => x.ref_id === b.dataset.ref);
         if (!reg) return;
         openModal(
-          `Verify Negotiated Payment — ${reg.ref_id}`,
+          `Verify & Edit Payment Amount — ${reg.ref_id}`,
           `<div class="field"><label for="m-custom-fee">Verified Received Amount (₹)</label>
              <input type="number" id="m-custom-fee" min="0" value="${Number(reg.claimed_amount ?? reg.expected_amount)}"></div>
            <div class="field"><label for="m-admin-note">Organizer Note</label>
-             <input type="text" id="m-admin-note" value="${escapeHtml(reg.admin_note || reg.bulk_note || '')}" placeholder="e.g., Negotiated bulk rate approved"></div>`,
+             <input type="text" id="m-admin-note" value="${escapeHtml(reg.admin_note || reg.bulk_note || '')}" placeholder="e.g., Verified via Federal Bank statement"></div>`,
           [
             {
               label: 'Verify & Issue Entry Pass',
@@ -493,8 +513,22 @@
     });
 
     el('q-status-filter').addEventListener('change', renderQueueTable);
-    el('q-category-filter')?.addEventListener('change', renderQueueTable);
-    el('q-event-filter').addEventListener('change', renderQueueTable);
+    el('q-category-filter')?.addEventListener('change', () => {
+      if (el('exp-category')) el('exp-category').value = el('q-category-filter').value;
+      renderQueueTable();
+    });
+    el('q-event-filter').addEventListener('change', () => {
+      if (el('exp-event')) el('exp-event').value = el('q-event-filter').value;
+      renderQueueTable();
+    });
+    el('exp-category')?.addEventListener('change', () => {
+      if (el('q-category-filter')) el('q-category-filter').value = el('exp-category').value;
+      renderQueueTable();
+    });
+    el('exp-event')?.addEventListener('change', () => {
+      if (el('q-event-filter')) el('q-event-filter').value = el('exp-event').value;
+      renderQueueTable();
+    });
     el('q-search').addEventListener('input', renderQueueTable);
 
     el('csv-file-input').addEventListener('change', (e) => {
@@ -607,6 +641,66 @@
       });
     });
 
-    checkAuthAndLoad();
+    /* --- Phone Camera Live Gate QR Scanner (jsQR) --- */
+    let camStream = null;
+    let scanRaf = null;
+    const stopGateCam = () => {
+      if (scanRaf) window.cancelAnimationFrame(scanRaf);
+      scanRaf = null;
+      camStream?.getTracks().forEach((t) => t.stop());
+      camStream = null;
+      if (el('gate-cam-box')) el('gate-cam-box').hidden = true;
+      if (el('gate-cam-stop-btn')) el('gate-cam-stop-btn').hidden = true;
+      if (el('gate-cam-btn')) el('gate-cam-btn').hidden = false;
+    };
+
+    el('gate-cam-stop-btn')?.addEventListener('click', stopGateCam);
+    el('gate-cam-btn')?.addEventListener('click', async () => {
+      if (!navigator.mediaDevices?.getUserMedia || typeof window.jsQR !== 'function') {
+        showToast('Camera QR scanner unavailable in this browser — paste token manually.', true);
+        return;
+      }
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const video = el('gate-video');
+        const canvas = el('gate-scan-canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        video.srcObject = camStream;
+        await video.play();
+        el('gate-cam-box').hidden = false;
+        el('gate-cam-stop-btn').hidden = false;
+        el('gate-cam-btn').hidden = true;
+
+        const tickScan = () => {
+          if (!camStream) return;
+          if (video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const hit = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+            if (hit?.data) {
+              el('gate-token-input').value = hit.data;
+              stopGateCam();
+              el('gate-verify-form').dispatchEvent(new Event('submit'));
+              return;
+            }
+          }
+          scanRaf = window.requestAnimationFrame(tickScan);
+        };
+        scanRaf = window.requestAnimationFrame(tickScan);
+      } catch {
+        showToast('Could not access camera. Allow camera permission in browser settings.', true);
+      }
+    });
+
+    checkAuthAndLoad().then(() => {
+      const pScan = new URLSearchParams(window.location.search).get('scan');
+      if (pScan && !el('admin-dashboard-view').hidden) {
+        document.querySelector('.admin-tabs [data-tab="gate"]')?.click();
+        el('gate-token-input').value = pScan;
+        el('gate-verify-form').dispatchEvent(new Event('submit'));
+      }
+    });
   });
 })();

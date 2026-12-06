@@ -80,21 +80,34 @@
         </div>
       </div>
 
-      <!-- SEPARATE EXCEL & CSV DOWNLOADS PER CATEGORY (PG · UG · CONTINGENT · PARTICIPANTS) -->
-      <div class="admin-panel" style="margin-block-end:1.5rem;padding:1rem 1.25rem;">
-        <p class="section-kicker" style="margin-block-end:0.65rem;">Separate Category Exports (Excel &amp; CSV · Respects Status Filter)</p>
-        <div style="display:flex;flex-wrap:wrap;gap:0.55rem 0.75rem;align-items:center;">
-          <a id="export-pg-csv" href="/api/admin/export-teams.csv?category=PG&format=csv" class="btn-tiny">PG Teams (CSV)</a>
-          <a id="export-pg-xls" href="/api/admin/export-teams.csv?category=PG&format=xls" class="btn btn-fire" style="min-block-size:38px;padding:0.4rem 0.9rem;font-size:0.82rem;">PG Teams (Excel)</a>
-
-          <a id="export-ug-csv" href="/api/admin/export-teams.csv?category=UG&format=csv" class="btn-tiny">UG Teams (CSV)</a>
-          <a id="export-ug-xls" href="/api/admin/export-teams.csv?category=UG&format=xls" class="btn btn-fire" style="min-block-size:38px;padding:0.4rem 0.9rem;font-size:0.82rem;">UG Teams (Excel)</a>
-
-          <a id="export-cont-csv" href="/api/admin/export-teams.csv?category=CONTINGENT&format=csv" class="btn-tiny">Contingent Orders (CSV)</a>
-          <a id="export-cont-xls" href="/api/admin/export-teams.csv?category=CONTINGENT&format=xls" class="btn btn-fire" style="min-block-size:38px;padding:0.4rem 0.9rem;font-size:0.82rem;">Contingent Orders (Excel)</a>
-
-          <a id="export-participants-csv" href="/api/admin/export-participants.csv?format=csv" class="btn-tiny">All Participants (CSV)</a>
-          <a id="export-participants-xls" href="/api/admin/export-participants.csv?format=xls" class="btn btn-secondary" style="min-block-size:38px;padding:0.4rem 0.9rem;font-size:0.82rem;">All Participants (Excel)</a>
+      <!-- SEPARATE CATEGORY + ARENA + STATUS EXPORTS (EXCEL & CSV) -->
+      <div class="admin-panel" style="margin-block-end:1.5rem;padding:1.1rem 1.25rem;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;margin-block-end:0.75rem;">
+          <p class="section-kicker" style="margin:0;">Separate Category → Export Excel / CSV</p>
+          <span class="badge badge--extra" id="exp-status-badge">Status Filter: Pending Verification</span>
+        </div>
+        <div class="export-filter-bar">
+          <div class="field" style="margin-block-end:0;">
+            <label for="exp-category" style="font-size:0.78rem;">Category Dropdown</label>
+            <select id="exp-category" aria-label="Export Category Filter">
+              <option value="ALL">All Categories</option>
+              <option value="UG">UG</option>
+              <option value="PG">PG</option>
+              <option value="CONTINGENT">Contingent</option>
+            </select>
+          </div>
+          <div class="field" style="margin-block-end:0;">
+            <label for="exp-event" style="font-size:0.78rem;">Arena Dropdown</label>
+            <select id="exp-event" aria-label="Export Arena Filter">
+              <option value="ALL">All Arenas</option>
+            </select>
+          </div>
+          <div class="export-btn-group">
+            <a id="export-teams-xls" href="/api/admin/export-teams.csv?format=xls" class="btn btn-fire" style="min-block-size:42px;padding:0.45rem 1rem;font-size:0.84rem;">Export Excel (.xls) ↓</a>
+            <a id="export-teams-csv" href="/api/admin/export-teams.csv?format=csv" class="btn btn-secondary" style="min-block-size:42px;padding:0.45rem 1rem;font-size:0.84rem;">Export CSV (.csv) ↓</a>
+            <a id="export-participants-xls" href="/api/admin/export-participants.csv?format=xls" class="btn-tiny">Participants (Excel)</a>
+            <a id="export-participants-csv" href="/api/admin/export-participants.csv?format=csv" class="btn-tiny">Participants (CSV)</a>
+          </div>
         </div>
       </div>
 
@@ -219,13 +232,26 @@
 
       <!-- TAB 4: GATE SCANNER & EMAIL OUTBOX -->
       <div id="tab-gate" class="admin-panel" hidden>
-        <h2>Gate Pass Verifier &amp; Check-In</h2>
-        <form id="gate-verify-form" class="track-form" style="margin-block-start:0.5rem;">
+        <h2>Campus Gate QR Scanner &amp; Check-In</h2>
+        <p class="hint">
+          Volunteers on phones: tap <strong>Open Camera Scanner</strong> below (or point your regular Phone Camera directly at the student's Entry QR pass), then tap Check-In!
+        </p>
+        <div class="gate-cam-toolbar">
+          <button type="button" id="gate-cam-btn" class="btn btn-fire">Open Phone Camera Scanner</button>
+          <button type="button" id="gate-cam-stop-btn" class="btn btn-ghost" hidden>Stop Camera</button>
+        </div>
+        <div id="gate-cam-box" class="gate-cam-box" hidden>
+          <video id="gate-video" playsinline muted></video>
+          <canvas id="gate-scan-canvas" hidden></canvas>
+          <p class="hint" style="margin:0.4rem 0 0;text-align:center;">Point rear camera steady at participant's Gate Entry QR Code...</p>
+        </div>
+
+        <form id="gate-verify-form" class="track-form" style="margin-block-start:0.85rem;">
           <div class="field" style="grid-column:span 2;">
             <label for="gate-token-input">Scan / Paste Entry QR Token or Reference ID</label>
             <input type="text" id="gate-token-input" placeholder="NAIS27:NAIS-2027-XXXX:... or NAIS-2027-XXXX" required>
           </div>
-          <button type="submit" class="btn btn-fire">Verify Entry Pass</button>
+          <button type="submit" class="btn btn-secondary">Verify Entry Pass</button>
         </form>
         <div id="gate-verify-result" style="margin-block-end:2rem;"></div>
 
@@ -268,6 +294,7 @@
     </div>
   </dialog>
 
+  <script src="vendor/jsQR.js" defer></script>
   <script src="admin.js" defer></script>
 </body>
 </html>

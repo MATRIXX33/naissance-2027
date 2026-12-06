@@ -132,6 +132,240 @@ async function generateQrDataUrl(text) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32Bytes(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const out = new Uint8Array(12 + data.length);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, data.length, false);
+  for (let i = 0; i < 4; i++) out[4 + i] = type.charCodeAt(i);
+  out.set(data, 8);
+  dv.setUint32(8 + data.length, crc32Bytes(out.subarray(4, 8 + data.length)), false);
+  return out;
+}
+
+function generateQrPngBase64(text) {
+  const qr = QRCode.create(String(text), { errorCorrectionLevel: 'M' });
+  const count = qr.modules.size;
+  const margin = 3;
+  const scale = 6;
+  const imgSize = (count + margin * 2) * scale;
+  const stride = imgSize + 1;
+  const raw = new Uint8Array(stride * imgSize);
+
+  for (let y = 0; y < imgSize; y++) {
+    const rowOff = y * stride;
+    raw[rowOff] = 0;
+    const modY = Math.floor(y / scale) - margin;
+    for (let x = 0; x < imgSize; x++) {
+      const modX = Math.floor(x / scale) - margin;
+      const dark = modX >= 0 && modX < count && modY >= 0 && modY < count && qr.modules.get(modY, modX);
+      raw[rowOff + 1 + x] = dark ? 14 : 255;
+    }
+  }
+
+  let s1 = 1;
+  let s2 = 0;
+  for (let i = 0; i < raw.length; i++) {
+    s1 = (s1 + raw[i]) % 65521;
+    s2 = (s2 + s1) % 65521;
+  }
+  const adler = ((s2 << 16) | s1) >>> 0;
+
+  const chunks = [];
+  const blockSize = 65535;
+  for (let offset = 0; offset < raw.length; offset += blockSize) {
+    const slice = raw.subarray(offset, Math.min(offset + blockSize, raw.length));
+    const isLast = offset + slice.length >= raw.length ? 1 : 0;
+    const blk = new Uint8Array(5 + slice.length);
+    blk[0] = isLast;
+    blk[1] = slice.length & 0xff;
+    blk[2] = (slice.length >>> 8) & 0xff;
+    blk[3] = (~slice.length) & 0xff;
+    blk[4] = ((~slice.length) >>> 8) & 0xff;
+    blk.set(slice, 5);
+    chunks.push(blk);
+  }
+
+  const zlibLen = 2 + chunks.reduce((a, b) => a + b.length, 0) + 4;
+  const zlib = new Uint8Array(zlibLen);
+  zlib[0] = 0x78;
+  zlib[1] = 0x01;
+  let pos = 2;
+  for (const c of chunks) {
+    zlib.set(c, pos);
+    pos += c.length;
+  }
+  new DataView(zlib.buffer).setUint32(pos, adler, false);
+
+  const ihdr = new Uint8Array(13);
+  const ihdrDv = new DataView(ihdr.buffer);
+  ihdrDv.setUint32(0, imgSize, false);
+  ihdrDv.setUint32(4, imgSize, false);
+  ihdr[8] = 8; // 8-bit grayscale
+  ihdr[9] = 0; // grayscale
+
+  const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+  const c1 = pngChunk('IHDR', ihdr);
+  const c2 = pngChunk('IDAT', zlib);
+  const c3 = pngChunk('IEND', new Uint8Array(0));
+  const png = new Uint8Array(sig.length + c1.length + c2.length + c3.length);
+  png.set(sig, 0);
+  png.set(c1, sig.length);
+  png.set(c2, sig.length + c1.length);
+  png.set(c3, sig.length + c1.length + c2.length);
+
+  let bin = '';
+  for (let i = 0; i < png.length; i += 8192) {
+    bin += String.fromCharCode(...png.subarray(i, Math.min(i + 8192, png.length)));
+  }
+  return btoa(bin);
+}
+
+function normalizePhone10(phone) {
+  const d = String(phone || '').replace(/\D/g, '');
+  return d.length >= 10 ? d.slice(-10) : d;
+}
+
+function normalizePersonKey(name, college) {
+  const n = String(name || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const c = String(college || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return n && c ? `${n}|${c}` : '';
+}
+
+function getContingentPricingConfig() {
+  const deadlineMs = Date.parse('2027-01-15T23:59:59+05:30');
+  const isEarlyBird = Date.now() <= deadlineMs;
+  const packageFee = isEarlyBird ? 5000 : 5500;
+  return {
+    contingent_early_bird_fee: 5000,
+    contingent_regular_fee: 5500,
+    early_bird_deadline: '2027-01-15',
+    is_early_bird: isEarlyBird,
+    current_package_fee: packageFee,
+    total_events_required: 12,
+  };
+}
+
+function buildEntryScanUrl(origin, entryToken) {
+  if (!entryToken) return '';
+  return `${origin || 'https://naissance-2027.pages.dev'}/admin?scan=${encodeURIComponent(entryToken)}`;
+}
+
+function extractTokenOrRef(rawInput) {
+  let s = String(rawInput || '').trim();
+  if (/^https?:\/\//i.test(s)) {
+    try {
+      const u = new URL(s);
+      const qScan = u.searchParams.get('scan');
+      if (qScan) s = qScan.trim();
+    } catch {}
+  }
+  return s;
+}
+
+async function findActiveParticipantConflicts(db, { collegeName, candidates, checkEmail = '', checkContactPhone = '', excludeRegId = 0 }) {
+  const seenLocalPhones = new Map();
+  const seenLocalKeys = new Map();
+  for (const cand of candidates) {
+    const p10 = normalizePhone10(cand.phone);
+    if (p10) {
+      if (seenLocalPhones.has(p10)) {
+        return `Duplicate participant phone "${cand.phone}" (${cand.name} and ${seenLocalPhones.get(p10)}). A student cannot register for multiple events.`;
+      }
+      seenLocalPhones.set(p10, cand.name);
+    }
+    const key = normalizePersonKey(cand.name, collegeName);
+    if (key) {
+      if (seenLocalKeys.has(key)) {
+        return `Participant "${cand.name}" is listed multiple times. Each person may participate in only one event.`;
+      }
+      seenLocalKeys.set(key, cand.name);
+    }
+  }
+
+  const { results: activeRegs } = await db
+    .prepare(
+      `SELECT id, ref_id, event_name, phone, email, college_name, registration_type
+       FROM registrations
+       WHERE payment_status IN ('PENDING_VERIFICATION', 'PAID') AND id != ?`,
+    )
+    .bind(excludeRegId || 0)
+    .all();
+
+  if (checkEmail) {
+    const emailMatch = (activeRegs || []).find(
+      (r) => r.registration_type !== 'CONTINGENT' && String(r.email || '').toLowerCase() === checkEmail.toLowerCase(),
+    );
+    if (emailMatch) {
+      return `Email "${checkEmail}" is already registered under ${emailMatch.event_name} (${emailMatch.ref_id}). One person can participate in only one event.`;
+    }
+  }
+
+  const contactP10 = normalizePhone10(checkContactPhone);
+  if (contactP10) {
+    const phoneMatch = (activeRegs || []).find(
+      (r) => r.registration_type !== 'CONTINGENT' && normalizePhone10(r.phone) === contactP10,
+    );
+    if (phoneMatch) {
+      return `Contact phone "${checkContactPhone}" is already registered under ${phoneMatch.event_name} (${phoneMatch.ref_id}). One person can participate in only one event.`;
+    }
+  }
+
+  const { results: activeMembers } = await db
+    .prepare(
+      `SELECT tm.name, tm.phone, r.ref_id, r.event_name, r.college_name
+       FROM team_members tm
+       JOIN registrations r ON r.id = tm.registration_id
+       WHERE r.payment_status IN ('PENDING_VERIFICATION', 'PAID') AND r.id != ?`,
+    )
+    .bind(excludeRegId || 0)
+    .all();
+
+  const phoneIndex = new Map();
+  const keyIndex = new Map();
+  for (const r of activeRegs || []) {
+    if (r.registration_type !== 'CONTINGENT') {
+      const rp = normalizePhone10(r.phone);
+      if (rp) phoneIndex.set(rp, { ref_id: r.ref_id, event_name: r.event_name, name: r.email });
+    }
+  }
+  for (const m of activeMembers || []) {
+    const mp = normalizePhone10(m.phone);
+    if (mp) phoneIndex.set(mp, { ref_id: m.ref_id, event_name: m.event_name, name: m.name });
+    const mk = normalizePersonKey(m.name, m.college_name);
+    if (mk) keyIndex.set(mk, { ref_id: m.ref_id, event_name: m.event_name, name: m.name });
+  }
+
+  for (const cand of candidates) {
+    const p10 = normalizePhone10(cand.phone);
+    if (p10 && phoneIndex.has(p10)) {
+      const hit = phoneIndex.get(p10);
+      return `Phone number ${cand.phone} (${cand.name}) is already registered in ${hit.event_name} (${hit.ref_id}). One person cannot register for multiple events.`;
+    }
+    const key = normalizePersonKey(cand.name, collegeName);
+    if (key && keyIndex.has(key)) {
+      const hit = keyIndex.get(key);
+      return `${cand.name} from ${collegeName} is already registered in ${hit.event_name} (${hit.ref_id}). One person cannot register for multiple events.`;
+    }
+  }
+  return null;
+}
+
 function buildUpiUri({ vpa, payeeName, amount, note }) {
   const params = new URLSearchParams({
     pa: String(vpa || '').trim(),
@@ -196,7 +430,7 @@ async function formatEventRow(db, row) {
 async function getRegWithMembers(db, reg) {
   if (!reg) return null;
   const { results } = await db
-    .prepare('SELECT id, member_order, name, college_year, is_leader FROM team_members WHERE registration_id = ? ORDER BY member_order ASC')
+    .prepare('SELECT id, member_order, name, phone, college_year, is_leader FROM team_members WHERE registration_id = ? ORDER BY member_order ASC')
     .bind(reg.id)
     .all();
   let contingentEvents = [];
@@ -211,13 +445,39 @@ async function getRegWithMembers(db, reg) {
   };
 }
 
-function buildConfirmationHtml({ registration, members, settings }) {
+function buildRegistrationReceivedHtml({ registration, members, settings }) {
   const memberRows = members
     .map(
       (m, idx) =>
         `<tr><td style="padding:8px 12px;border-bottom:1px solid #2b211c;color:#f7f1e8;">${idx + 1}. ${escapeHtml(m.name)}${
           m.is_leader ? ' <strong>[LEADER]</strong>' : ''
-        }</td><td style="padding:8px 12px;border-bottom:1px solid #2b211c;color:#d6c7b4;">${escapeHtml(m.college_year)}</td></tr>`,
+        }</td><td style="padding:8px 12px;border-bottom:1px solid #2b211c;color:#d6c7b4;">${escapeHtml(m.phone || '—')}</td><td style="padding:8px 12px;border-bottom:1px solid #2b211c;color:#d6c7b4;">${escapeHtml(m.college_year)}</td></tr>`,
+    )
+    .join('');
+
+  return `<div style="background:#0a0709;padding:24px;font-family:Arial,sans-serif;color:#f7f1e8;">
+    <div style="max-width:600px;margin:0 auto;background:#140e11;border:1px solid #442b1c;border-top:4px solid #ffb606;border-radius:14px;padding:24px;">
+      <p style="color:#ffb606;font-size:12px;text-transform:uppercase;letter-spacing:0.12em;">SDMIMD Mysuru · Registration Received</p>
+      <h1 style="margin:4px 0 12px;color:#ffffff;">NAISSANCE 2027 — the IGNITE: Beyond Business</h1>
+      <p>Dear <strong>${escapeHtml(registration.contact_name)}</strong>, we received your registration for <strong>${escapeHtml(registration.event_name)}</strong> and your payment proof (UTR: <code>${escapeHtml(registration.utr_number)}</code>).</p>
+      <div style="background:#1c1317;border:1px solid #493022;border-radius:10px;padding:16px;text-align:center;margin:16px 0;">
+        <div style="color:#ffb606;font-size:12px;">REFERENCE ID</div>
+        <div style="font-size:24px;font-weight:bold;margin:4px 0;">${escapeHtml(registration.ref_id)}</div>
+        <div style="font-size:12px;color:#ffd166;">Pending Organizer Verification — Your Confirmed Pass &amp; Gate QR Code will be emailed next once verified.</div>
+      </div>
+      <p style="font-size:13px;color:#d6c7b4;"><strong>Account Holder:</strong> ${escapeHtml(registration.account_holder_name || '—')} · <strong>Bank:</strong> ${escapeHtml(registration.bank_name || '—')} · <strong>Amount:</strong> ₹${Number(registration.claimed_amount ?? registration.expected_amount).toLocaleString('en-IN')}</p>
+      <table style="width:100%;border-collapse:collapse;">${memberRows}</table>
+    </div>
+  </div>`;
+}
+
+function buildConfirmationHtml({ registration, members, settings, hasInlineQr = true }) {
+  const memberRows = members
+    .map(
+      (m, idx) =>
+        `<tr><td style="padding:8px 12px;border-bottom:1px solid #2b211c;color:#f7f1e8;">${idx + 1}. ${escapeHtml(m.name)}${
+          m.is_leader ? ' <strong>[LEADER]</strong>' : ''
+        }</td><td style="padding:8px 12px;border-bottom:1px solid #2b211c;color:#d6c7b4;">${escapeHtml(m.phone || '—')}</td><td style="padding:8px 12px;border-bottom:1px solid #2b211c;color:#d6c7b4;">${escapeHtml(m.college_year)}</td></tr>`,
     )
     .join('');
 
@@ -225,11 +485,15 @@ function buildConfirmationHtml({ registration, members, settings }) {
     <div style="max-width:600px;margin:0 auto;background:#140e11;border:1px solid #442b1c;border-top:4px solid #ffb606;border-radius:14px;padding:24px;">
       <p style="color:#ffb606;font-size:12px;text-transform:uppercase;letter-spacing:0.12em;">SDMIMD Mysuru · Official Entry Pass</p>
       <h1 style="margin:4px 0 12px;color:#ffffff;">NAISSANCE 2027 — the IGNITE: Beyond Business</h1>
-      <p>Dear <strong>${escapeHtml(registration.contact_name)}</strong>, your registration for <strong>${escapeHtml(registration.event_name)}</strong> is <strong>CONFIRMED</strong>.</p>
+      <p>Dear <strong>${escapeHtml(registration.contact_name)}</strong>, your payment has been verified and your registration for <strong>${escapeHtml(registration.event_name)}</strong> is <strong>CONFIRMED</strong>.</p>
       <div style="background:#1c1317;border:1px solid #493022;border-radius:10px;padding:16px;text-align:center;margin:16px 0;">
-        <div style="color:#ffb606;font-size:12px;">PASS REFERENCE ID</div>
+        <div style="color:#ffb606;font-size:12px;">UNIQUE GATE ENTRY QR PASS</div>
         <div style="font-size:24px;font-weight:bold;margin:4px 0;">${escapeHtml(registration.ref_id)}</div>
-        <div style="font-size:12px;color:#d6c7b4;">Token: <code>${escapeHtml(registration.entry_token)}</code></div>
+        ${
+          hasInlineQr
+            ? `<img src="cid:entrypassqr" alt="Entry Pass QR Code" width="190" height="190" style="display:block;margin:12px auto;border-radius:10px;border:8px solid #ffffff;background:#ffffff;" />`
+            : `<div style="font-size:12px;color:#d6c7b4;">Token: <code>${escapeHtml(registration.entry_token)}</code></div>`
+        }
       </div>
       <table style="width:100%;border-collapse:collapse;">${memberRows}</table>
       <p style="margin-top:16px;font-size:13px;color:#d6c7b4;">Report before <strong>${escapeHtml(settings.reporting_time)}</strong> (${escapeHtml(settings.fest_dates)}) at ${escapeHtml(settings.venue_address)}.</p>
@@ -238,18 +502,34 @@ function buildConfirmationHtml({ registration, members, settings }) {
 }
 
 async function syncAppsScript(env, payload) {
-  if (!env.APPS_SCRIPT_WEBHOOK_URL) return { status: 'NOT_CONFIGURED' };
-  try {
-    const resp = await fetch(env.APPS_SCRIPT_WEBHOOK_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ secret: env.APPS_SCRIPT_SECRET || '', ...payload }),
-    });
-    const d = await resp.json().catch(() => ({}));
-    return { status: d.ok ? d.email_status || 'SYNCED' : 'ERROR' };
-  } catch (err) {
-    return { status: 'ERROR', error: err.message };
+  let primary = { status: 'NOT_CONFIGURED' };
+  if (env.APPS_SCRIPT_WEBHOOK_URL) {
+    try {
+      const resp = await fetch(env.APPS_SCRIPT_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ secret: env.APPS_SCRIPT_SECRET || '', ...payload }),
+      });
+      const d = await resp.json().catch(() => ({}));
+      primary = { status: d.ok ? d.email_status || 'SYNCED' : 'ERROR' };
+    } catch (err) {
+      primary = { status: 'ERROR', error: err.message };
+    }
   }
+  if (env.APPS_SCRIPT_EVENTS_WEBHOOK_URL && payload.registration) {
+    try {
+      await fetch(env.APPS_SCRIPT_EVENTS_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          secret: env.APPS_SCRIPT_EVENTS_SECRET || env.APPS_SCRIPT_SECRET || '',
+          action: 'sync_events_only',
+          registration: payload.registration,
+        }),
+      });
+    } catch {}
+  }
+  return primary;
 }
 
 export default {
@@ -272,6 +552,7 @@ export default {
         .prepare(`SELECT COALESCE(SUM(member_count), 0) AS s FROM registrations WHERE payment_status = 'PAID'`)
         .first();
       const venueQrDataUrl = await generateQrDataUrl(settings.venue_maps_url || 'https://www.sdmimd.ac.in/');
+      const pricing = getContingentPricingConfig();
 
       return json({
         ok: true,
@@ -282,6 +563,7 @@ export default {
           confirmed_teams: paidTeams?.c || 0,
           total_participants: paidMembers?.s || 0,
         },
+        pricing,
         venueQrDataUrl,
       });
     }
@@ -308,7 +590,7 @@ export default {
       const phone = String(body.phone || '').trim();
       const email = String(body.email || '').trim().toLowerCase();
       const collegeName = String(body.college_name || '').trim();
-      const degreeLevel = String(body.degree_level || 'MIXED').trim().toUpperCase();
+      const degreeLevel = String(body.degree_level || 'PG').trim().toUpperCase();
       const teamName = String(body.team_name || '').trim() || `${collegeName} Contingent`;
       const delegationNotes = String(body.delegation_notes || '').trim().slice(0, 500);
       const selectedRaw = Array.isArray(body.selected_events) ? body.selected_events : [];
@@ -317,16 +599,19 @@ export default {
       if (phone.replace(/\D/g, '').length < 10) return json({ ok: false, error: 'Valid phone number required.' }, 400);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ ok: false, error: 'Valid email required.' }, 400);
       if (collegeName.length < 2) return json({ ok: false, error: 'College name required.' }, 400);
-      if (!['PG', 'UG', 'MIXED'].includes(degreeLevel)) return json({ ok: false, error: 'Choose PG, UG, or MIXED contingent.' }, 400);
+      if (degreeLevel !== 'PG') return json({ ok: false, error: 'Contingent registration is exclusively open to Postgraduate (PG) delegations.' }, 400);
       if (selectedRaw.length === 0) return json({ ok: false, error: 'Select at least one arena for your contingent.' }, 400);
 
       const resolvedItems = [];
       const contingentMembers = [];
+      const seenEventIds = new Set();
       let standardTotal = 0;
       let totalTeams = 0;
 
       for (const item of selectedRaw) {
         const evId = String(item?.event_id || '').trim();
+        if (seenEventIds.has(evId)) continue;
+        seenEventIds.add(evId);
         const teamCount = Math.max(1, Math.min(20, Number.parseInt(item?.team_count, 10) || 1));
         const evRow = await db.prepare('SELECT * FROM events WHERE id = ?').bind(evId).first();
         if (!evRow) return json({ ok: false, error: `Invalid arena "${evId}".` }, 404);
@@ -335,44 +620,41 @@ export default {
         if (ev.slots_remaining < teamCount) {
           return json({ ok: false, error: `Only ${ev.slots_remaining} slot(s) remaining in ${ev.name}.` }, 400);
         }
-        if (degreeLevel === 'UG' && ev.eligibility === 'PG') {
-          return json({ ok: false, error: `${ev.name} is PG-only. Switch Contingent Type to PG or Mixed.` }, 400);
-        }
 
         const validatedTeams = [];
-        if (Array.isArray(item.teams) && item.teams.length > 0) {
-          if (item.teams.length !== teamCount) {
-            return json({ ok: false, error: `Please complete all ${teamCount} team(s) for ${ev.name}.` }, 400);
+        if (!Array.isArray(item.teams) || item.teams.length !== teamCount) {
+          return json({ ok: false, error: `Please complete all ${teamCount} team(s) for ${ev.name}.` }, 400);
+        }
+        for (let tIdx = 0; tIdx < item.teams.length; tIdx++) {
+          const tObj = item.teams[tIdx] || {};
+          const tName = String(tObj.team_name || '').trim() || `${teamName} - ${ev.name} #${tIdx + 1}`;
+          const tMembers = Array.isArray(tObj.members) ? tObj.members : [];
+          const tLeaderIdx = Number.parseInt(tObj.leader_index, 10) || 0;
+          if (tMembers.length < ev.min_members || tMembers.length > ev.max_members) {
+            return json({ ok: false, error: `${ev.name} Team #${tIdx + 1} requires ${ev.min_members} member(s).` }, 400);
           }
-          for (let tIdx = 0; tIdx < item.teams.length; tIdx++) {
-            const tObj = item.teams[tIdx] || {};
-            const tName = String(tObj.team_name || '').trim() || `${teamName} - ${ev.name} #${tIdx + 1}`;
-            const tMembers = Array.isArray(tObj.members) ? tObj.members : [];
-            const tLeaderIdx = Number.parseInt(tObj.leader_index, 10) || 0;
-            if (tMembers.length < ev.min_members || tMembers.length > ev.max_members) {
-              return json({ ok: false, error: `${ev.name} Team #${tIdx + 1} requires ${ev.min_members} member(s).` }, 400);
+          const cleaned = [];
+          for (let mIdx = 0; mIdx < tMembers.length; mIdx++) {
+            const mName = String(tMembers[mIdx]?.name || '').trim();
+            const mPhone = String(tMembers[mIdx]?.phone || '').trim();
+            const mYear = String(tMembers[mIdx]?.college_year || '').trim();
+            if (mName.length < 2 || mPhone.replace(/\D/g, '').length < 10 || !mYear) {
+              return json({ ok: false, error: `Enter name, 10-digit phone, and college year for ${ev.name} Team #${tIdx + 1} Member #${mIdx + 1}.` }, 400);
             }
-            const cleaned = [];
-            for (let mIdx = 0; mIdx < tMembers.length; mIdx++) {
-              const mName = String(tMembers[mIdx]?.name || '').trim();
-              const mYear = String(tMembers[mIdx]?.college_year || '').trim();
-              if (mName.length < 2 || !mYear) {
-                return json({ ok: false, error: `Enter name and college year for ${ev.name} Team #${tIdx + 1} Member #${mIdx + 1}.` }, 400);
-              }
-              const isLead = mIdx === tLeaderIdx ? 1 : 0;
-              cleaned.push({ name: mName, college_year: mYear, is_leader: isLead });
-              contingentMembers.push({
-                member_order: contingentMembers.length + 1,
-                name: mName,
-                college_year: `[${ev.name} · ${tName}] ${mYear}`,
-                is_leader: isLead,
-              });
-            }
-            if (cleaned.filter((m) => m.is_leader === 1).length !== 1) {
-              return json({ ok: false, error: `Select one Team Leader for ${ev.name} Team #${tIdx + 1}.` }, 400);
-            }
-            validatedTeams.push({ team_name: tName, members: cleaned });
+            const isLead = mIdx === tLeaderIdx ? 1 : 0;
+            cleaned.push({ name: mName, phone: mPhone, college_year: mYear, is_leader: isLead });
+            contingentMembers.push({
+              member_order: contingentMembers.length + 1,
+              name: mName,
+              phone: mPhone,
+              college_year: `[${ev.name} · ${tName}] ${mYear}`,
+              is_leader: isLead,
+            });
           }
+          if (cleaned.filter((m) => m.is_leader === 1).length !== 1) {
+            return json({ ok: false, error: `Select one Team Leader for ${ev.name} Team #${tIdx + 1}.` }, 400);
+          }
+          validatedTeams.push({ team_name: tName, members: cleaned });
         }
 
         const subtotal = ev.team_fee * teamCount;
@@ -389,8 +671,19 @@ export default {
         });
       }
 
+      const conflict = await findActiveParticipantConflicts(db, {
+        collegeName,
+        candidates: contingentMembers,
+        excludeRegId: 0,
+      });
+      if (conflict) return json({ ok: false, error: conflict }, 409);
+
+      const pricingCfg = getContingentPricingConfig();
+      const isAllEvents = resolvedItems.length >= pricingCfg.total_events_required;
+      const packagePayable = isAllEvents ? pricingCfg.current_package_fee : standardTotal;
+
       const totalMembersCount = contingentMembers.length || totalTeams;
-      const summaryName = `CONTINGENT (${resolvedItems.length} Arena${resolvedItems.length > 1 ? 's' : ''} · ${totalTeams} Team${totalTeams > 1 ? 's' : ''}): ${resolvedItems
+      const summaryName = `CONTINGENT (${resolvedItems.length}/12 Arenas · ${totalTeams} Team${totalTeams > 1 ? 's' : ''}): ${resolvedItems
         .map((x) => `${x.event_name} ×${x.team_count}`)
         .join(', ')}`.slice(0, 220);
 
@@ -414,10 +707,10 @@ export default {
           phone,
           email,
           collegeName,
-          degreeLevel,
+          'PG',
           totalMembersCount,
           standardTotal,
-          standardTotal,
+          packagePayable,
           delegationNotes,
           JSON.stringify(resolvedItems),
           now,
@@ -426,17 +719,10 @@ export default {
         .run();
 
       const regId = inserted.meta.last_row_id;
-      if (contingentMembers.length > 0) {
-        for (const m of contingentMembers) {
-          await db
-            .prepare('INSERT INTO team_members (registration_id, member_order, name, college_year, is_leader) VALUES (?, ?, ?, ?, ?)')
-            .bind(regId, m.member_order, m.name, m.college_year, m.is_leader)
-            .run();
-        }
-      } else {
+      for (const m of contingentMembers) {
         await db
-          .prepare('INSERT INTO team_members (registration_id, member_order, name, college_year, is_leader) VALUES (?, 1, ?, ?, 1)')
-          .bind(regId, contactName, `${degreeLevel} Contingent Head (${totalTeams} teams)`)
+          .prepare('INSERT INTO team_members (registration_id, member_order, name, phone, college_year, is_leader) VALUES (?, ?, ?, ?, ?, ?)')
+          .bind(regId, m.member_order, m.name, m.phone, m.college_year, m.is_leader)
           .run();
       }
 
@@ -444,10 +730,10 @@ export default {
       const upiUri = buildUpiUri({
         vpa: settings.upi_vpa,
         payeeName: settings.upi_payee_name,
-        amount: standardTotal,
+        amount: packagePayable,
         note: refId,
       });
-      const upiQrDataUrl = standardTotal > 0 ? await generateQrDataUrl(upiUri) : null;
+      const upiQrDataUrl = packagePayable > 0 ? await generateQrDataUrl(upiUri) : null;
 
       return json(
         {
@@ -458,10 +744,18 @@ export default {
           team_name: teamName,
           selected_events: resolvedItems,
           total_teams: totalTeams,
+          is_package_discount: isAllEvents,
+          is_early_bird: pricingCfg.is_early_bird,
+          package_fee: pricingCfg.current_package_fee,
           standard_fee: standardTotal,
-          expected_amount: standardTotal,
+          expected_amount: packagePayable,
+          savings: isAllEvents ? Math.max(0, standardTotal - packagePayable) : 0,
           upi_vpa: settings.upi_vpa,
           upi_payee_name: settings.upi_payee_name,
+          bank_account_name: settings.bank_account_name,
+          bank_account_no: settings.bank_account_no,
+          bank_branch: settings.bank_branch,
+          bank_ifsc: settings.bank_ifsc,
           upi_uri: upiUri,
           upi_qr_data_url: upiQrDataUrl,
         },
@@ -505,15 +799,25 @@ export default {
       const cleanedMembers = membersInput.map((m, i) => ({
         member_order: i + 1,
         name: String(m?.name || '').trim(),
+        phone: String(m?.phone || '').trim(),
         college_year: String(m?.college_year || '').trim(),
         is_leader: i === leaderIndex ? 1 : 0,
       }));
-      if (cleanedMembers.some((m) => m.name.length < 2 || !m.college_year)) {
-        return json({ ok: false, error: 'Every team member needs a full name and college year.' }, 400);
+      if (cleanedMembers.some((m) => m.name.length < 2 || m.phone.replace(/\D/g, '').length < 10 || !m.college_year)) {
+        return json({ ok: false, error: 'Every team member needs a full name, 10-digit phone number, and college year.' }, 400);
       }
       if (cleanedMembers.filter((m) => m.is_leader === 1).length !== 1) {
         return json({ ok: false, error: 'Select exactly one Team Leader.' }, 400);
       }
+
+      const conflict = await findActiveParticipantConflicts(db, {
+        collegeName,
+        checkEmail: email,
+        checkContactPhone: phone,
+        candidates: cleanedMembers,
+        excludeRegId: 0,
+      });
+      if (conflict) return json({ ok: false, error: conflict }, 409);
 
       const refId = `NAIS-2027-${Math.floor(1000 + Math.random() * 9000)}`;
       const now = new Date().toISOString();
@@ -546,8 +850,8 @@ export default {
       const regId = inserted.meta.last_row_id;
       for (const m of cleanedMembers) {
         await db
-          .prepare('INSERT INTO team_members (registration_id, member_order, name, college_year, is_leader) VALUES (?, ?, ?, ?, ?)')
-          .bind(regId, m.member_order, m.name, m.college_year, m.is_leader)
+          .prepare('INSERT INTO team_members (registration_id, member_order, name, phone, college_year, is_leader) VALUES (?, ?, ?, ?, ?, ?)')
+          .bind(regId, m.member_order, m.name, m.phone, m.college_year, m.is_leader)
           .run();
       }
 
@@ -570,6 +874,10 @@ export default {
           expected_amount: ev.team_fee,
           upi_vpa: settings.upi_vpa,
           upi_payee_name: settings.upi_payee_name,
+          bank_account_name: settings.bank_account_name,
+          bank_account_no: settings.bank_account_no,
+          bank_branch: settings.bank_branch,
+          bank_ifsc: settings.bank_ifsc,
           upi_uri: upiUri,
           upi_qr_data_url: upiQrDataUrl,
         },
@@ -584,20 +892,36 @@ export default {
       if (!reg) return json({ ok: false, error: 'Registration draft not found.' }, 404);
       if (reg.payment_status === 'PAID') return json({ ok: false, error: 'Already verified and PAID.' }, 400);
 
-      const isBulk = body.is_bulk_payment ? 1 : 0;
+      const isContingent = reg.registration_type === 'CONTINGENT';
+      if (!isContingent && body.is_bulk_payment) {
+        return json({ ok: false, error: 'Combined / Bulk Transfer is only supported in Contingent mode.' }, 400);
+      }
+      const isBulk = isContingent ? 1 : 0;
       const bulkNote = String(body.bulk_note || '').trim().slice(0, 240);
+      const accountHolderName = String(body.account_holder_name || '').trim().slice(0, 120);
+      const bankName = String(body.bank_name || '').trim().slice(0, 120);
       const utrClean = String(body.utr_number || '').trim().replace(/\s+/g, '').toUpperCase();
       const claimedAmount =
         body.claimed_amount !== undefined && body.claimed_amount !== ''
           ? Math.max(0, Math.round(Number(body.claimed_amount)))
           : reg.expected_amount;
 
+      if (accountHolderName.length < 2) return json({ ok: false, error: 'Please enter the Bank Account Holder Name.' }, 400);
+      if (bankName.length < 2) return json({ ok: false, error: 'Please enter the Bank Name used for transfer.' }, 400);
       if (reg.expected_amount > 0 && (utrClean.length < 6 || !/^[A-Z0-9_-]+$/.test(utrClean))) {
         return json({ ok: false, error: 'Enter a valid UPI Transaction / UTR ID.' }, 400);
       }
-      if (isBulk && bulkNote.length < 4) {
-        return json({ ok: false, error: 'Please add a coordinator note for bulk / negotiated payment.' }, 400);
-      }
+
+      const regFull = await getRegWithMembers(db, reg);
+      const conflict = await findActiveParticipantConflicts(db, {
+        collegeName: reg.college_name,
+        checkEmail: isContingent ? '' : reg.email,
+        checkContactPhone: isContingent ? '' : reg.phone,
+        candidates: regFull.members,
+        excludeRegId: reg.id,
+      });
+      if (conflict) return json({ ok: false, error: conflict }, 409);
+
       if (reg.expected_amount > 0 && !isBulk) {
         const dup = await db
           .prepare(
@@ -607,7 +931,7 @@ export default {
           .first();
         if (dup) {
           return json(
-            { ok: false, error: `UTR ${utrClean} is already linked to ${dup.ref_id}. Enable Bulk Transfer if sharing one UTR.` },
+            { ok: false, error: `UTR ${utrClean} is already linked to ${dup.ref_id}. Each PG/UG team registration must have a unique UPI transaction ID.` },
             409,
           );
         }
@@ -627,17 +951,34 @@ export default {
           screenshotStored = String(body.screenshot_data_url).slice(0, 600000);
         }
       }
+      if (reg.expected_amount > 0 && !screenshotStored) {
+        return json({ ok: false, error: 'Please upload your UPI payment screenshot or transaction receipt (mandatory).' }, 400);
+      }
 
       const now = new Date().toISOString();
       await db
         .prepare(
-          `UPDATE registrations SET utr_number = ?, claimed_amount = ?, is_bulk_payment = ?, bulk_note = ?, screenshot_data = ?, payment_status = 'PENDING_VERIFICATION', updated_at = ? WHERE id = ?`,
+          `UPDATE registrations SET utr_number = ?, claimed_amount = ?, account_holder_name = ?, bank_name = ?, is_bulk_payment = ?, bulk_note = ?, screenshot_data = ?, payment_status = 'PENDING_VERIFICATION', updated_at = ? WHERE id = ?`,
         )
-        .bind(utrClean, claimedAmount, isBulk, bulkNote, screenshotStored, now, reg.id)
+        .bind(utrClean, claimedAmount, accountHolderName, bankName, isBulk, bulkNote, screenshotStored, now, reg.id)
         .run();
 
       const full = await getRegWithMembers(db, await db.prepare('SELECT * FROM registrations WHERE id = ?').bind(reg.id).first());
-      await syncAppsScript(env, { action: 'sync_registration', registration: full });
+      const settings = await getSettingsMap(db);
+      const subject = `[NAISSANCE 2027 Received] Application ${full.ref_id} — ${full.event_name}`;
+      const htmlBody = buildRegistrationReceivedHtml({ registration: full, members: full.members, settings });
+      const relay = await syncAppsScript(env, {
+        action: 'registration_received_email',
+        registration: full,
+        email_subject: subject,
+        email_html: htmlBody,
+      });
+      await db
+        .prepare(
+          `INSERT INTO email_outbox (ref_id, recipient_email, subject, html_body, delivery_status, error_message, created_at) VALUES (?, ?, ?, ?, ?, '', ?)`,
+        )
+        .bind(full.ref_id, full.email, subject, htmlBody, relay.status || 'QUEUED_PREVIEW', now)
+        .run();
 
       return json({
         ok: true,
@@ -645,6 +986,7 @@ export default {
         payment_status: 'PENDING_VERIFICATION',
         utr_number: utrClean,
         claimed_amount: claimedAmount,
+        emailResult: relay,
       });
     }
 
@@ -663,8 +1005,9 @@ export default {
 
       const full = await getRegWithMembers(db, reg);
       const settings = await getSettingsMap(db);
-      const entryQrDataUrl =
-        full.payment_status === 'PAID' && full.entry_token ? await generateQrDataUrl(full.entry_token) : null;
+      const entryQrPayload =
+        full.payment_status === 'PAID' && full.entry_token ? buildEntryScanUrl(url.origin, full.entry_token) : null;
+      const entryQrDataUrl = entryQrPayload ? await generateQrDataUrl(entryQrPayload) : null;
 
       return json({
         ok: true,
@@ -760,12 +1103,15 @@ export default {
         const updated = await getRegWithMembers(db, await db.prepare('SELECT * FROM registrations WHERE id = ?').bind(reg.id).first());
         const settings = await getSettingsMap(db);
         const subject = `[NAISSANCE 2027 Confirmed] Entry Pass ${updated.ref_id} — ${updated.event_name}`;
-        const htmlBody = buildConfirmationHtml({ registration: updated, members: updated.members, settings });
+        const qrPayload = buildEntryScanUrl(url.origin, updated.entry_token);
+        const qrPngBase64 = generateQrPngBase64(qrPayload);
+        const htmlBody = buildConfirmationHtml({ registration: updated, members: updated.members, settings, hasInlineQr: true });
         const relay = await syncAppsScript(env, {
           action: 'approve_and_email',
           registration: updated,
           email_subject: subject,
           email_html: htmlBody,
+          qr_png_base64: qrPngBase64,
         });
         await db
           .prepare(
@@ -804,7 +1150,7 @@ export default {
 
       if (pathname === '/api/admin/verify-qr' && request.method === 'POST') {
         const body = await request.json();
-        const input = String(body.token_or_ref || '').trim();
+        const input = extractTokenOrRef(body.token_or_ref);
         let ref = input.toUpperCase();
         let signatureVerified = false;
         if (input.startsWith('NAIS27:')) {
@@ -869,12 +1215,15 @@ export default {
             .run();
           const updated = await getRegWithMembers(db, await db.prepare('SELECT * FROM registrations WHERE id = ?').bind(reg.id).first());
           const subject = `[NAISSANCE 2027 Confirmed] Entry Pass ${updated.ref_id} — ${updated.event_name}`;
-          const htmlBody = buildConfirmationHtml({ registration: updated, members: updated.members, settings });
+          const qrPayload = buildEntryScanUrl(url.origin, updated.entry_token);
+          const qrPngBase64 = generateQrPngBase64(qrPayload);
+          const htmlBody = buildConfirmationHtml({ registration: updated, members: updated.members, settings, hasInlineQr: true });
           const relay = await syncAppsScript(env, {
             action: 'approve_and_email',
             registration: updated,
             email_subject: subject,
             email_html: htmlBody,
+            qr_png_base64: qrPngBase64,
           });
           await db
             .prepare(
@@ -950,10 +1299,6 @@ export default {
           sql += ' AND payment_status = ?';
           binds.push(statusFilter);
         }
-        if (eventFilter && eventFilter !== 'ALL') {
-          sql += ' AND event_id = ?';
-          binds.push(eventFilter);
-        }
         if (catFilter === 'PG') {
           sql += ` AND registration_type != 'CONTINGENT' AND degree_level = 'PG'`;
         } else if (catFilter === 'UG') {
@@ -965,18 +1310,33 @@ export default {
 
         const stmt = db.prepare(sql);
         const { results: rows } = binds.length ? await stmt.bind(...binds).all() : await stmt.all();
-        const fullRows = await Promise.all((rows || []).map((r) => getRegWithMembers(db, r)));
+        const allFull = await Promise.all((rows || []).map((r) => getRegWithMembers(db, r)));
+        const fullRows = allFull.filter((r) => {
+          if (!eventFilter || eventFilter === 'ALL') return true;
+          if (r.event_id === eventFilter) return true;
+          if (r.registration_type === 'CONTINGENT' && Array.isArray(r.contingent_events)) {
+            return r.contingent_events.some((ce) => ce.event_id === eventFilter);
+          }
+          return false;
+        });
 
         if (pathname === '/api/admin/export-participants.csv') {
-          const header = ['Ref ID', 'Category', 'Status', 'Event', 'Team Name', 'Participant #', 'Name', 'College Year / Roster', 'Role', 'College', 'Degree', 'Phone', 'Email', 'Checked In'];
+          const header = ['Ref ID', 'Category', 'Status', 'Event', 'Team Name', 'Participant #', 'Name', 'Phone', 'College Year / Roster', 'Role', 'College', 'Degree', 'Email', 'Account Holder Name', 'Bank Name', 'Checked In'];
           const dataRows = [];
           for (const r of fullRows) {
             const cat = r.registration_type === 'CONTINGENT' ? 'CONTINGENT' : r.degree_level;
             r.members.forEach((m, i) => {
-              dataRows.push([r.ref_id, cat, r.payment_status, r.event_name, r.team_name, i + 1, m.name, m.college_year, m.is_leader ? 'TEAM LEADER' : 'MEMBER', r.college_name, r.degree_level, r.phone, r.email, r.checked_in ? 'YES' : 'NO']);
+              dataRows.push([r.ref_id, cat, r.payment_status, r.event_name, r.team_name, i + 1, m.name, m.phone || '', m.college_year, m.is_leader ? 'TEAM LEADER' : 'MEMBER', r.college_name, r.degree_level, r.email, r.account_holder_name || '', r.bank_name || '', r.checked_in ? 'YES' : 'NO']);
             });
           }
-          const prefix = catFilter === 'ALL' ? 'NAISSANCE-2027-Participants' : `NAISSANCE-2027-${catFilter}-Participants`;
+          const prefix = [
+            'NAISSANCE-2027',
+            catFilter === 'ALL' ? null : catFilter,
+            eventFilter && eventFilter !== 'ALL' ? eventFilter : null,
+            'Participants',
+          ]
+            .filter(Boolean)
+            .join('-');
           if (fmt === 'xls') {
             return new Response(buildExcelXls('Participants', header, dataRows), {
               headers: { 'Content-Type': 'application/vnd.ms-excel; charset=utf-8', 'Content-Disposition': `attachment; filename="${prefix}.xls"` },
@@ -990,24 +1350,30 @@ export default {
 
         const header =
           catFilter === 'CONTINGENT'
-            ? ['Ref ID', 'Status', 'Delegation Track', 'Contingent Name', 'College', 'Contingent Head', 'Phone', 'Email', 'Total Participants', 'Selected Events', 'Teams & Members Breakdown', 'Standard Fee', 'Amount Transferred', 'UTR', 'Note', 'Checked In']
-            : ['Ref ID', 'Category', 'Status', 'Event', 'Team Name', 'College', 'Degree', 'Contact', 'Phone', 'Email', 'Members', 'Leader', 'M1', 'M1 Year', 'M2', 'M2 Year', 'M3', 'M3 Year', 'M4', 'M4 Year', 'M5', 'M5 Year', 'M6', 'M6 Year', 'Fee', 'Paid', 'UTR', 'Bulk', 'Note', 'Checked In'];
+            ? ['Ref ID', 'Status', 'Delegation Track', 'Contingent Name', 'College', 'Contingent Head', 'Phone', 'Email', 'Total Participants', 'Selected Events', 'Teams & Members Breakdown', 'Standard Fee', 'Amount Transferred', 'Account Holder Name', 'Bank Name', 'UTR', 'Note', 'Checked In']
+            : ['Ref ID', 'Category', 'Status', 'Event', 'Team Name', 'College', 'Degree', 'Contact', 'Phone', 'Email', 'Members', 'Leader', 'M1', 'M1 Phone', 'M1 Year', 'M2', 'M2 Phone', 'M2 Year', 'M3', 'M3 Phone', 'M3 Year', 'M4', 'M4 Phone', 'M4 Year', 'M5', 'M5 Phone', 'M5 Year', 'M6', 'M6 Phone', 'M6 Year', 'Fee', 'Paid', 'Account Holder Name', 'Bank Name', 'UTR', 'Bulk', 'Note', 'Checked In'];
 
         const dataRows = [];
         for (const r of fullRows) {
           if (catFilter === 'CONTINGENT') {
-            const rosterStr = r.members.map((m, idx) => `${idx + 1}. ${m.name} [${m.college_year}]${m.is_leader ? ' (Leader)' : ''}`).join(' | ');
-            dataRows.push([r.ref_id, r.payment_status, r.degree_level, r.team_name, r.college_name, r.contact_name, r.phone, r.email, r.member_count, r.event_name, rosterStr, r.standard_fee, r.claimed_amount ?? r.expected_amount, r.utr_number || '', [r.bulk_note, r.admin_note].filter(Boolean).join(' / '), r.checked_in ? 'YES' : 'NO']);
+            const rosterStr = r.members.map((m, idx) => `${idx + 1}. ${m.name} (${m.phone || '-'}) [${m.college_year}]${m.is_leader ? ' (Leader)' : ''}`).join(' | ');
+            dataRows.push([r.ref_id, r.payment_status, r.degree_level, r.team_name, r.college_name, r.contact_name, r.phone, r.email, r.member_count, r.event_name, rosterStr, r.standard_fee, r.claimed_amount ?? r.expected_amount, r.account_holder_name || '', r.bank_name || '', r.utr_number || '', [r.bulk_note, r.admin_note].filter(Boolean).join(' / '), r.checked_in ? 'YES' : 'NO']);
           } else {
             const leader = r.members.find((m) => m.is_leader) || r.members[0];
             const mc = [];
             for (let i = 0; i < 6; i++) {
-              mc.push(r.members[i]?.name || '', r.members[i]?.college_year || '');
+              mc.push(r.members[i]?.name || '', r.members[i]?.phone || '', r.members[i]?.college_year || '');
             }
-            dataRows.push([r.ref_id, r.registration_type === 'CONTINGENT' ? 'CONTINGENT' : r.degree_level, r.payment_status, r.event_name, r.team_name, r.college_name, r.degree_level, r.contact_name, r.phone, r.email, r.member_count, leader?.name || '', ...mc, r.standard_fee, r.claimed_amount ?? r.expected_amount, r.utr_number || '', r.is_bulk_payment ? 'YES' : 'NO', [r.bulk_note, r.admin_note].filter(Boolean).join(' / '), r.checked_in ? 'YES' : 'NO']);
+            dataRows.push([r.ref_id, r.registration_type === 'CONTINGENT' ? 'CONTINGENT' : r.degree_level, r.payment_status, r.event_name, r.team_name, r.college_name, r.degree_level, r.contact_name, r.phone, r.email, r.member_count, leader?.name || '', ...mc, r.standard_fee, r.claimed_amount ?? r.expected_amount, r.account_holder_name || '', r.bank_name || '', r.utr_number || '', r.is_bulk_payment ? 'YES' : 'NO', [r.bulk_note, r.admin_note].filter(Boolean).join(' / '), r.checked_in ? 'YES' : 'NO']);
           }
         }
-        const prefix = catFilter === 'ALL' ? 'NAISSANCE-2027-Teams' : `NAISSANCE-2027-${catFilter}`;
+        const prefix = [
+          'NAISSANCE-2027',
+          catFilter === 'ALL' ? 'Teams' : catFilter,
+          eventFilter && eventFilter !== 'ALL' ? eventFilter : null,
+        ]
+          .filter(Boolean)
+          .join('-');
         if (fmt === 'xls') {
           return new Response(buildExcelXls(catFilter === 'ALL' ? 'All Registrations' : `${catFilter} Registrations`, header, dataRows), {
             headers: { 'Content-Type': 'application/vnd.ms-excel; charset=utf-8', 'Content-Disposition': `attachment; filename="${prefix}.xls"` },

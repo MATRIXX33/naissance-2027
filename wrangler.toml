@@ -17,8 +17,8 @@ database_id = "cb6286bd-9e98-48e2-81fd-1e627e85d70c"
 # bucket_name = "naissance-2027-uploads"
 
 [vars]
-UPI_VPA = "naissance2027@sdmimd"
-UPI_PAYEE_NAME = "SDMIMD NAISSANCE 2027"
+UPI_VPA = "br94862c@fbl"
+UPI_PAYEE_NAME = "SDM Institute of Management Development"
 
 # Set sensitive secrets with:
 # npx wrangler secret put ADMIN_PASSCODE

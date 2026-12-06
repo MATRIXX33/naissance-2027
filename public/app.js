@@ -6,6 +6,13 @@
   const state = {
     events: [],
     settings: {},
+    pricing: {
+      contingent_early_bird_fee: 5000,
+      contingent_regular_fee: 5500,
+      is_early_bird: true,
+      current_package_fee: 5000,
+      total_events_required: 12,
+    },
     selectedEvent: null,
     activeFilter: 'all',
     searchQuery: '',
@@ -414,32 +421,40 @@
      5. Event Brief Modal & Whole-Card Static 2D Art Grid (Zero Availability)
      ------------------------------------------------------------------------- */
   const initEventDialog = () => {
-    const dialog = el('event-dialog');
-    if (!dialog) return;
-
-    if (!('closedBy' in HTMLDialogElement.prototype)) {
-      const isOutside = (e) => {
-        const r = dialog.getBoundingClientRect();
-        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-      };
-      let downOutside = false;
-      dialog.addEventListener('pointerdown', (e) => (downOutside = isOutside(e)));
-      dialog.addEventListener('pointerup', (e) => {
-        if (downOutside && isOutside(e)) dialog.close();
+    const setupBackdropClose = (dlg, onCloseExtra) => {
+      if (!dlg) return;
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const isOutside = (e) => {
+          const r = dlg.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let downOutside = false;
+        dlg.addEventListener('pointerdown', (e) => (downOutside = isOutside(e)));
+        dlg.addEventListener('pointerup', (e) => {
+          if (downOutside && isOutside(e)) dlg.close();
+        });
+      }
+      dlg.addEventListener('close', () => {
+        dlg.returnValue = '';
+        onCloseExtra?.();
       });
-    }
+    };
 
-    dialog.addEventListener('close', () => {
-      dialog.returnValue = '';
+    const dialog = el('event-dialog');
+    setupBackdropClose(dialog, () => {
       if (state.lastModalOpener?.focus) {
         state.lastModalOpener.focus();
         state.lastModalOpener = null;
       }
     });
 
+    const condDialog = el('contingent-conditions-dialog');
+    setupBackdropClose(condDialog);
+    el('cont-conditions-btn')?.addEventListener('click', () => condDialog?.showModal());
+
     el('dlg-register-btn')?.addEventListener('click', () => {
       const id = state.dialogEventId;
-      dialog.close();
+      dialog?.close();
       if (id) window.location.href = `/register?event=${encodeURIComponent(id)}#register`;
     });
   };
@@ -613,6 +628,8 @@
       el('sum-specs-team').hidden = false;
       el('live-roster-heading').textContent = 'Live Squad Roster';
       el('sum-fee-label').textContent = 'Fixed Event Fee';
+      if (el('sum-strike-fee')) el('sum-strike-fee').hidden = true;
+      if (el('sum-savings-note')) el('sum-savings-note').hidden = true;
       setWizardStep(state.currentWizardStep);
       renderQuickArenaPicker();
       syncEligibilityBanner();
@@ -623,7 +640,7 @@
     }
   };
 
-  /* --- Contingent Mode: Multi-Event Cart + Per-Team Members & Leaders --- */
+  /* --- Contingent Mode: PG-Only Multi-Event Cart + Package Discount & Per-Team Rosters --- */
   const captureContingentTeamDrafts = () => {
     document.querySelectorAll('.contingent-team-card').forEach((card) => {
       const key = card.dataset.teamKey;
@@ -633,6 +650,7 @@
       const leaderIdx = Number.parseInt(card.querySelector('.js-ct-leader:checked')?.value || '0', 10) || 0;
       const members = [...card.querySelectorAll('.js-ct-member-row')].map((row) => ({
         name: row.querySelector('.js-ct-m-name')?.value || '',
+        phone: row.querySelector('.js-ct-m-phone')?.value || '',
         college_year: row.querySelector('.js-ct-m-year')?.value || '',
       }));
       state.contingentTeamDrafts[key] = { team_name: tName, member_count: mCount, leader_index: leaderIdx, members };
@@ -649,13 +667,7 @@
       return;
     }
 
-    const track = el('cont-degree-type')?.value || 'MIXED';
-    const yearOpts =
-      track === 'UG'
-        ? ['1st Year UG', '2nd Year UG', '3rd Year UG', '4th Year UG']
-        : track === 'PG'
-          ? ['1st Year PG / MBA / PGDM', '2nd Year PG / MBA / PGDM']
-          : ['1st Year PG / MBA / PGDM', '2nd Year PG / MBA / PGDM', '1st Year UG', '2nd Year UG', '3rd Year UG', '4th Year UG'];
+    const yearOpts = ['1st Year PG / MBA / PGDM', '2nd Year PG / MBA / PGDM'];
     const collegeLabel = el('cont-college')?.value?.trim() || 'Contingent';
 
     let html = '';
@@ -685,8 +697,12 @@
           <div class="member-row js-ct-member-row">
             <span class="member-badge">#${m + 1}</span>
             <div class="field" style="margin-block-end:0;">
-              <label for="ct-mn-${key}-${m}">Member Full Name <span class="req">*</span></label>
+              <label for="ct-mn-${key}-${m}">Full Name <span class="req">*</span></label>
               <input type="text" id="ct-mn-${key}-${m}" class="js-ct-m-name" required minlength="2" maxlength="100" value="${escapeHtml(mSaved.name || '')}">
+            </div>
+            <div class="field" style="margin-block-end:0;">
+              <label for="ct-mp-${key}-${m}">Phone No. <span class="req">*</span></label>
+              <input type="tel" id="ct-mp-${key}-${m}" class="js-ct-m-phone" inputmode="tel" required pattern="[\\+\\d\\s\\-\\(\\)]{10,18}" placeholder="10-digit mobile" value="${escapeHtml(mSaved.phone || '')}">
             </div>
             <div class="field" style="margin-block-end:0;">
               <label for="ct-my-${key}-${m}">College Year <span class="req">*</span></label>
@@ -754,16 +770,8 @@
   const renderContingentEventsList = () => {
     const container = el('contingent-events-list');
     if (!container) return;
-    const track = el('cont-degree-type')?.value || 'MIXED';
 
-    const visible = state.events.filter((ev) => {
-      if (track === 'UG' && ev.eligibility === 'PG') return false;
-      return true;
-    });
-
-    for (const [evId] of state.contingentCart) {
-      if (!visible.some((v) => v.id === evId)) state.contingentCart.delete(evId);
-    }
+    const visible = state.events;
 
     container.innerHTML = visible
       .map((ev) => {
@@ -782,7 +790,7 @@
             <span>
               <strong>${escapeHtml(ev.name)} · ${escapeHtml(ev.subtitle)}</strong>
               <span class="contingent-event-meta">
-                ${ev.eligibility === 'PG' ? 'PG Only' : 'UG & PG'} · ${sizeLabel} · ${formatInr(ev.team_fee)} / team
+                ${ev.category === 'management' ? 'Academic / Management' : 'Extra-Curricular (Day 1)'} · ${sizeLabel} · ${formatInr(ev.team_fee)} / team
               </span>
             </span>
           </label>
@@ -823,45 +831,123 @@
         const id = b.dataset.evId;
         const cur = state.contingentCart.get(id) || 0;
         if (cur < 20) state.contingentCart.set(id, cur + 1);
-        renderContingentEventsList();
         renderContingentTeamRosters();
+        renderContingentEventsList();
         updateContingentSummary();
       }),
     );
   };
 
   const updateContingentSummary = () => {
-    let total = 0;
+    let individualTotal = 0;
     let teams = 0;
     const lines = [];
+    const totalEvents = state.events.length || 12;
 
     for (const [evId, count] of state.contingentCart) {
       const ev = state.events.find((x) => x.id === evId);
       if (!ev) continue;
       const sub = ev.team_fee * count;
-      total += sub;
+      individualTotal += sub;
       teams += count;
       lines.push({ name: ev.name, count, sub });
     }
 
+    const missingEvents = state.events.filter((ev) => ev.is_open && !state.contingentCart.has(ev.id));
+    const missingSum = missingEvents.reduce((acc, ev) => acc + ev.team_fee, 0);
+    const projectedAllTotal = individualTotal + missingSum;
+
+    const packageFee = state.pricing?.current_package_fee || 5000;
+    const isEarly = state.pricing?.is_early_bird !== false;
+    const isAll12 = state.events.length > 0 && lines.length >= state.events.length;
+    const payable = isAll12 ? packageFee : individualTotal;
+    const savings = Math.max(0, projectedAllTotal - packageFee);
+
     if (el('cont-count-label')) {
-      el('cont-count-label').textContent = `${lines.length} arena${lines.length === 1 ? '' : 's'} · ${teams} team${teams === 1 ? '' : 's'}`;
+      el('cont-count-label').textContent = `${lines.length} of ${totalEvents} arenas · ${teams} team${teams === 1 ? '' : 's'}`;
     }
-    if (el('cont-total-display')) el('cont-total-display').textContent = formatInr(total);
+
+    const banner = el('contingent-package-banner');
+    const contStrike = el('cont-strike-total');
+    const sumStrike = el('sum-strike-fee');
+    const sumSavings = el('sum-savings-note');
+
+    if (lines.length === 0) {
+      if (banner) banner.hidden = true;
+      if (contStrike) contStrike.hidden = true;
+      if (sumStrike) sumStrike.hidden = true;
+      if (sumSavings) sumSavings.hidden = true;
+      if (el('cont-summary-label')) el('cont-summary-label').textContent = 'Payable Total';
+    } else if (isAll12) {
+      if (contStrike) {
+        contStrike.textContent = formatInr(individualTotal);
+        contStrike.hidden = false;
+      }
+      if (sumStrike) {
+        sumStrike.textContent = formatInr(individualTotal);
+        sumStrike.hidden = false;
+      }
+      if (sumSavings) {
+        sumSavings.textContent = `All 12 Unlocked · Save ${formatInr(Math.max(0, individualTotal - packageFee))}`;
+        sumSavings.hidden = false;
+      }
+      if (el('cont-summary-label')) {
+        el('cont-summary-label').textContent = isEarly ? 'Early Bird Contingent Fee (Till Jan 15)' : 'Regular Contingent Fee';
+      }
+      if (banner) {
+        banner.hidden = false;
+        banner.innerHTML = `
+          <h4>Complete 12-Event PG Contingent Package Unlocked</h4>
+          <p style="margin:0;font-size:0.9rem;color:var(--ink-700);">
+            Individual Arena Sum: <s>${formatInr(individualTotal)}</s> → Discounted Package Fee: <strong>${formatInr(packageFee)}</strong>.
+            Your contingent saves <strong>${formatInr(Math.max(0, individualTotal - packageFee))}</strong>!
+          </p>`;
+      }
+    } else {
+      if (contStrike) contStrike.hidden = true;
+      if (sumStrike) sumStrike.hidden = true;
+      if (sumSavings) sumSavings.hidden = true;
+      if (el('cont-summary-label')) el('cont-summary-label').textContent = `Selected ${lines.length} Event${lines.length === 1 ? '' : 's'} Payable`;
+      if (banner) {
+        banner.hidden = false;
+        const remainCnt = missingEvents.length;
+        const compareMsg =
+          individualTotal >= packageFee
+            ? `Pay <strong>${formatInr(individualTotal - packageFee)} LESS</strong> right now! Add the remaining <strong>${remainCnt}</strong> event${remainCnt === 1 ? '' : 's'} (worth ${formatInr(missingSum)}) to unlock the complete 12-event package for <s>${formatInr(projectedAllTotal)}</s> <strong>${formatInr(packageFee)}</strong> and save <strong>${formatInr(savings)}</strong>!`
+            : `Add the remaining <strong>${remainCnt}</strong> event${remainCnt === 1 ? '' : 's'} (worth ${formatInr(missingSum)}) for just <strong>${formatInr(packageFee - individualTotal)}</strong> more to unlock the complete 12-event package for <s>${formatInr(projectedAllTotal)}</s> <strong>${formatInr(packageFee)}</strong> and save <strong>${formatInr(savings)}</strong>!`;
+        banner.innerHTML = `
+          <h4>Selected ${lines.length} of ${totalEvents} Events · Current Total: ${formatInr(individualTotal)}</h4>
+          <p style="margin:0 0 0.65rem 0;font-size:0.88rem;color:var(--ink-700);">
+            ${compareMsg}<br>
+            <small class="hint">Regular Contingent: ₹5,500 · Early Bird Contingent: <strong>₹5,000</strong> (offer valid till Jan 15th only).</small>
+          </p>
+          <button type="button" id="cont-select-all-btn" class="btn btn-fire" style="min-block-size:40px;font-size:0.84rem;">
+            Add Remaining ${remainCnt} Events &amp; Unlock ${formatInr(packageFee)} Package →
+          </button>`;
+        el('cont-select-all-btn')?.addEventListener('click', () => {
+          for (const ev of missingEvents) state.contingentCart.set(ev.id, 1);
+          renderContingentEventsList();
+          renderContingentTeamRosters();
+          updateContingentSummary();
+        });
+      }
+    }
+
+    if (el('cont-total-display')) el('cont-total-display').textContent = formatInr(payable);
 
     el('sum-category-badge').className = 'badge badge--fee';
-    el('sum-category-badge').textContent = 'CONTINGENT BULK ORDER';
-    el('sum-event-title').textContent = lines.length ? `${lines.length} Arenas · ${teams} Teams` : 'Pick Contingent Events';
-    el('sum-event-tagline').textContent = 'Multi-event college delegation entry under NAISSANCE 2027.';
-    el('live-team-name').textContent = el('cont-team-name')?.value?.trim() || el('cont-college')?.value?.trim() || 'Your College Contingent';
-    el('live-degree').textContent = `${el('cont-degree-type')?.value || 'MIXED'} BULK`;
-    el('sum-final-fee').textContent = formatInr(total);
+    el('sum-category-badge').textContent = 'PG CONTINGENT PACKAGE';
+    el('sum-event-title').textContent = lines.length ? `${lines.length}/${totalEvents} Arenas · ${teams} Teams` : 'Pick Contingent Events';
+    el('sum-event-tagline').textContent = 'PG-exclusive multi-event college delegation package.';
+    el('live-team-name').textContent = el('cont-team-name')?.value?.trim() || el('cont-college')?.value?.trim() || 'Your PG Contingent';
+    el('live-degree').textContent = 'PG CONTINGENT';
+    el('sum-final-fee').textContent = formatInr(payable);
 
     const list = el('live-roster-list');
     if (list) {
       list.innerHTML = lines.length
         ? lines.map((l) => `<li><span><strong>${escapeHtml(l.name)}</strong> × ${l.count}</span><strong>${formatInr(l.sub)}</strong></li>`).join('')
-        : `<li class="hint">Check one or more events on Step 01 to build your contingent order.</li>`;
+        : `<li class="hint">Check one or more events on Step 01 to build your PG contingent order.</li>`;
     }
     el('sum-coordinators-box').hidden = true;
   };
@@ -989,6 +1075,7 @@
     rows.forEach((row) => {
       captured.push({
         name: row.querySelector('.js-member-name')?.value || '',
+        phone: row.querySelector('.js-member-phone')?.value || '',
         college_year: row.querySelector('.js-member-year')?.value || '',
       });
     });
@@ -1006,6 +1093,7 @@
     const deg = getRegistrationMode();
     const syncFirst = el('sync-member-one')?.checked;
     const contactNameVal = el('reg-name')?.value?.trim() || '';
+    const contactPhoneVal = el('reg-phone')?.value?.trim() || '';
 
     const yearOptions =
       deg === 'PG'
@@ -1016,6 +1104,7 @@
     for (let i = 0; i < count; i++) {
       const saved = state.memberDrafts[i] || {};
       const valName = i === 0 && syncFirst && contactNameVal ? contactNameVal : saved.name || '';
+      const valPhone = i === 0 && syncFirst && contactPhoneVal ? contactPhoneVal : saved.phone || '';
       const valYear = saved.college_year || yearOptions[0];
 
       html += `
@@ -1024,6 +1113,10 @@
         <div class="field" style="margin-block-end:0;">
           <label for="member-name-${i}">Full Name <span class="req" aria-hidden="true">*</span></label>
           <input type="text" id="member-name-${i}" class="js-member-name" required minlength="2" maxlength="100" value="${escapeHtml(valName)}">
+        </div>
+        <div class="field" style="margin-block-end:0;">
+          <label for="member-phone-${i}">Phone No. <span class="req" aria-hidden="true">*</span></label>
+          <input type="tel" id="member-phone-${i}" class="js-member-phone" inputmode="tel" required pattern="[\\+\\d\\s\\-\\(\\)]{10,18}" placeholder="10-digit mobile" value="${escapeHtml(valPhone)}">
         </div>
         <div class="field" style="margin-block-end:0;">
           <label for="member-year-${i}">College Year <span class="req" aria-hidden="true">*</span></label>
@@ -1161,15 +1254,32 @@
     el('pay-ref-id').textContent = draftData.ref_id;
     el('pay-note-ref').textContent = draftData.ref_id;
     el('pay-amount-display').textContent = formatInr(draftData.expected_amount);
-    el('pay-payee-name').textContent = draftData.upi_payee_name;
-    el('pay-upi-vpa').textContent = draftData.upi_vpa;
+    if (el('pay-strike-amt')) {
+      if (isContingent && draftData.is_package_discount && draftData.standard_fee > draftData.expected_amount) {
+        el('pay-strike-amt').textContent = formatInr(draftData.standard_fee);
+        el('pay-strike-amt').hidden = false;
+      } else {
+        el('pay-strike-amt').hidden = true;
+      }
+    }
+    el('pay-payee-name').textContent = draftData.upi_payee_name || 'SDM Institute of Management Development';
+    el('pay-upi-vpa').textContent = draftData.upi_vpa || 'br94862c@fbl';
     el('pay-claimed-amt').value = String(draftData.expected_amount);
     el('upi-deep-link').href = draftData.upi_uri;
 
-    el('pay-amount-label').textContent = isContingent ? 'Package Total' : 'Fixed Event Fee';
-    el('pay-is-bulk').checked = Boolean(isContingent);
-    el('bulk-note-wrap').hidden = !isContingent;
-    el('pay-bulk-note').required = Boolean(isContingent);
+    if (el('bank-acct-name')) el('bank-acct-name').textContent = draftData.bank_account_name || 'SDM Institute of Management Development';
+    if (el('bank-acct-no')) el('bank-acct-no').textContent = draftData.bank_account_no || '16890100038823';
+    if (el('bank-branch-name')) el('bank-branch-name').textContent = draftData.bank_branch || 'The Federal Bank Limited, Jayalakshmipuram, Mysuru';
+    if (el('bank-ifsc-code')) el('bank-ifsc-code').textContent = draftData.bank_ifsc || 'FDRL0001689';
+
+    el('pay-amount-label').textContent = isContingent
+      ? draftData.is_package_discount
+        ? 'PG Contingent Package Fee'
+        : 'PG Contingent Total'
+      : 'Fixed Event Fee';
+    if (el('bulk-note-wrap')) {
+      el('bulk-note-wrap').hidden = !isContingent;
+    }
 
     if (draftData.upi_qr_data_url) {
       el('upi-qr-wrapper').hidden = false;
@@ -1191,7 +1301,7 @@
     if (badStep > 0) {
       if (badStep === 3) {
         errBanner.hidden = false;
-        errBanner.textContent = 'Please complete every team member name and year.';
+        errBanner.textContent = 'Please complete every team member name, 10-digit phone number, and college year.';
       }
       return;
     }
@@ -1199,6 +1309,7 @@
     const memberRows = [...document.querySelectorAll('#members-container .member-row')];
     const members = memberRows.map((row) => ({
       name: row.querySelector('.js-member-name')?.value?.trim() || '',
+      phone: row.querySelector('.js-member-phone')?.value?.trim() || '',
       college_year: row.querySelector('.js-member-year')?.value || '',
     }));
     const leaderIndex = Number.parseInt(document.querySelector('input[name="leader_index"]:checked')?.value || '0', 10);
@@ -1254,7 +1365,7 @@
     if (state.contingentCart.size === 0) {
       setContingentStep(1);
       el('cont-step1-err').hidden = false;
-      el('cont-step1-err').textContent = 'Please select at least one event for your college contingent.';
+      el('cont-step1-err').textContent = 'Please select at least one event for your PG contingent.';
       el('cont-step1-err').focus();
       return;
     }
@@ -1277,14 +1388,18 @@
         const draft = state.contingentTeamDrafts[`${event_id}:${t}`];
         if (!draft || !draft.members?.length) {
           err.hidden = false;
-          err.textContent = 'Please fill all team names, members, and Team Leaders for every selected arena.';
+          err.textContent = 'Please fill all team names, members, phones, and Team Leaders for every selected arena.';
           err.focus();
           return;
         }
         teams.push({
           team_name: draft.team_name.trim(),
           leader_index: draft.leader_index,
-          members: draft.members.map((m) => ({ name: m.name.trim(), college_year: m.college_year })),
+          members: draft.members.map((m) => ({
+            name: m.name.trim(),
+            phone: m.phone.trim(),
+            college_year: m.college_year,
+          })),
         });
       }
       selected_events.push({ event_id, team_count, teams });
@@ -1297,7 +1412,7 @@
       contact_name: el('cont-head-name').value.trim(),
       phone: el('cont-phone').value.trim(),
       email: el('cont-email').value.trim(),
-      degree_level: el('cont-degree-type').value,
+      degree_level: 'PG',
       delegation_notes: el('cont-notes').value.trim(),
       selected_events,
     };
@@ -1321,7 +1436,9 @@
         return;
       }
       state.lastSubmittedContact = payload.email;
-      el('pay-bulk-note').value = payload.delegation_notes || `${payload.team_name || payload.college_name} Contingent Transfer`;
+      if (el('pay-bulk-note')) {
+        el('pay-bulk-note').value = payload.delegation_notes || `${payload.team_name || payload.college_name} PG Contingent`;
+      }
       openPaymentStep(data, true);
     } catch {
       err.hidden = false;
@@ -1349,14 +1466,20 @@
       syncLiveDossierRoster();
     });
 
+    el('reg-phone').addEventListener('input', () => {
+      const val = el('reg-phone').value.trim();
+      if (el('sync-member-one').checked && el('member-phone-0')) el('member-phone-0').value = val;
+    });
+
     el('reg-team-name').addEventListener('input', () => {
       delete el('reg-team-name').dataset.autoSolo;
       syncLiveDossierRoster();
     });
 
     el('sync-member-one').addEventListener('change', (e) => {
-      if (e.target.checked && el('member-name-0')) {
-        el('member-name-0').value = el('reg-name').value.trim();
+      if (e.target.checked) {
+        if (el('member-name-0')) el('member-name-0').value = el('reg-name').value.trim();
+        if (el('member-phone-0')) el('member-phone-0').value = el('reg-phone').value.trim();
         syncLiveDossierRoster();
       }
     });
@@ -1431,19 +1554,18 @@
       }, 320);
     });
 
-    el('copy-upi-btn').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(el('pay-upi-vpa').textContent);
-        el('copy-upi-btn').textContent = 'Copied!';
-        setTimeout(() => (el('copy-upi-btn').textContent = 'Copy'), 1800);
-      } catch {}
-    });
-
-    el('pay-is-bulk').addEventListener('change', (e) => {
-      const checked = e.target.checked;
-      el('bulk-note-wrap').hidden = !checked;
-      el('pay-bulk-note').required = checked;
-    });
+    const wireCopy = (btnId, targetId) => {
+      el(btnId)?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(el(targetId).textContent);
+          el(btnId).textContent = 'Copied!';
+          setTimeout(() => (el(btnId).textContent = 'Copy'), 1800);
+        } catch {}
+      });
+    };
+    wireCopy('copy-upi-btn', 'pay-upi-vpa');
+    wireCopy('copy-acct-btn', 'bank-acct-no');
+    wireCopy('copy-ifsc-btn', 'bank-ifsc-code');
 
     el('pay-screenshot').addEventListener('change', (e) => {
       const file = e.target.files?.[0];
@@ -1459,6 +1581,7 @@
         state.screenshotDataUrl = String(reader.result || '');
         el('screenshot-preview-img').src = state.screenshotDataUrl;
         el('screenshot-preview-wrap').hidden = false;
+        el('stage2-error-summary').hidden = true;
       };
       reader.readAsDataURL(file);
     });
@@ -1480,10 +1603,17 @@
       const errBanner = el('stage2-error-summary');
       errBanner.hidden = true;
 
+      if (!state.screenshotDataUrl) {
+        errBanner.hidden = false;
+        errBanner.textContent = 'Uploading your UPI payment screenshot or transaction receipt is compulsory.';
+        el('pay-screenshot')?.focus();
+        return;
+      }
+
       if (!form.checkValidity()) {
         form.querySelector(':invalid')?.focus();
         errBanner.hidden = false;
-        errBanner.textContent = 'Please enter your UPI Transaction / UTR ID (and transfer note if combined payment is checked).';
+        errBanner.textContent = 'Please complete Account Holder Name, Bank Name, UTR Transaction ID, and mandatory Payment Screenshot.';
         return;
       }
 
@@ -1498,10 +1628,12 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             ref_id: state.currentDraft.ref_id,
+            account_holder_name: el('pay-acct-holder').value.trim(),
+            bank_name: el('pay-bank-name').value.trim(),
             utr_number: el('pay-utr').value.trim(),
             claimed_amount: Number(el('pay-claimed-amt').value),
-            is_bulk_payment: el('pay-is-bulk').checked,
-            bulk_note: el('pay-bulk-note').value.trim(),
+            is_bulk_payment: Boolean(state.currentDraft?.isContingent),
+            bulk_note: el('pay-bulk-note')?.value?.trim() || '',
             screenshot_data_url: state.screenshotDataUrl,
           }),
         });
@@ -1589,6 +1721,8 @@
         .map(
           (m, idx) =>
             `<li><span>${idx + 1}. <strong>${escapeHtml(m.name)}</strong>${
+              m.phone ? ` <small class="hint">(${escapeHtml(m.phone)})</small>` : ''
+            }${
               m.is_leader ? ' <span class="badge badge--extra">Leader</span>' : ''
             }</span><span>${escapeHtml(m.college_year)}</span></li>`,
         )
@@ -1609,6 +1743,7 @@
             <p style="margin:0 0 0.75rem 0;">
               <strong>Entry:</strong> ${escapeHtml(r.event_name)}<br>
               <strong>College:</strong> ${escapeHtml(r.college_name)} (${escapeHtml(r.degree_level)})<br>
+              ${r.account_holder_name ? `<strong>Bank Sender:</strong> ${escapeHtml(r.account_holder_name)} (${escapeHtml(r.bank_name || '—')})<br>` : ''}
               <strong>UTR Ref:</strong> <code>${escapeHtml(r.utr_number || '—')}</code> ·
               <strong>Amount Transferred:</strong> ${formatInr(r.claimed_amount ?? r.expected_amount)}
             </p>
@@ -1689,6 +1824,7 @@
 
       state.events = data.events || [];
       state.settings = data.settings || {};
+      if (data.pricing) state.pricing = data.pricing;
 
       if (el('hero-event-count')) el('hero-event-count').textContent = `${state.events.length} Arenas`;
       if (data.venueQrDataUrl && el('venue-qr-img')) el('venue-qr-img').src = data.venueQrDataUrl;

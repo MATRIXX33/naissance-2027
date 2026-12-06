@@ -15,6 +15,7 @@ import {
   loadEnvFile,
   buildUpiUri,
   generateQrDataUrl,
+  dispatchRegistrationReceivedEmail,
   dispatchConfirmationEmail,
   syncToAppsScript,
   extractBankCsvMatches,
@@ -35,6 +36,7 @@ const MIME_TYPES = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.pdf': 'application/pdf',
   '.ico': 'image/x-icon',
 };
 
@@ -122,10 +124,139 @@ function isValidPhone(phone) {
   return digits.length >= 10 && digits.length <= 15;
 }
 
+function normalizePhone10(phone) {
+  const d = String(phone || '').replace(/\D/g, '');
+  return d.length >= 10 ? d.slice(-10) : d;
+}
+
+function normalizePersonKey(name, college) {
+  const n = String(name || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const c = String(college || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return n && c ? `${n}|${c}` : '';
+}
+
+function getContingentPricingConfig() {
+  const deadlineMs = Date.parse('2027-01-15T23:59:59+05:30');
+  const isEarlyBird = Date.now() <= deadlineMs;
+  const packageFee = isEarlyBird ? 5000 : 5500;
+  return {
+    contingent_early_bird_fee: 5000,
+    contingent_regular_fee: 5500,
+    early_bird_deadline: '2027-01-15',
+    is_early_bird: isEarlyBird,
+    current_package_fee: packageFee,
+    total_events_required: 12,
+  };
+}
+
+function buildEntryScanUrl(origin, entryToken) {
+  if (!entryToken) return '';
+  const base = origin || 'https://naissance-2027.pages.dev';
+  return `${base}/admin?scan=${encodeURIComponent(entryToken)}`;
+}
+
+function extractTokenOrRef(rawInput) {
+  let s = String(rawInput || '').trim();
+  if (/^https?:\/\//i.test(s)) {
+    try {
+      const u = new URL(s);
+      const qScan = u.searchParams.get('scan');
+      if (qScan) s = qScan.trim();
+    } catch {}
+  }
+  return s;
+}
+
+function findActiveParticipantConflicts(db, { collegeName, candidates, checkEmail = '', checkContactPhone = '', excludeRegId = 0 }) {
+  const seenLocalPhones = new Map();
+  const seenLocalKeys = new Map();
+  for (const cand of candidates) {
+    const p10 = normalizePhone10(cand.phone);
+    if (p10) {
+      if (seenLocalPhones.has(p10)) {
+        return `Duplicate participant phone "${cand.phone}" (${cand.name} and ${seenLocalPhones.get(p10)}). A student cannot register for multiple events.`;
+      }
+      seenLocalPhones.set(p10, cand.name);
+    }
+    const key = normalizePersonKey(cand.name, collegeName);
+    if (key) {
+      if (seenLocalKeys.has(key)) {
+        return `Participant "${cand.name}" is listed multiple times. Each person may participate in only one event.`;
+      }
+      seenLocalKeys.set(key, cand.name);
+    }
+  }
+
+  const activeRegs = db
+    .prepare(
+      `SELECT id, ref_id, event_name, phone, email, college_name, registration_type
+       FROM registrations
+       WHERE payment_status IN ('PENDING_VERIFICATION', 'PAID') AND id != ?`,
+    )
+    .all(excludeRegId || 0);
+
+  if (checkEmail) {
+    const emailMatch = activeRegs.find(
+      (r) => r.registration_type !== 'CONTINGENT' && String(r.email || '').toLowerCase() === checkEmail.toLowerCase(),
+    );
+    if (emailMatch) {
+      return `Email "${checkEmail}" is already registered under ${emailMatch.event_name} (${emailMatch.ref_id}). One person can participate in only one event.`;
+    }
+  }
+
+  const contactP10 = normalizePhone10(checkContactPhone);
+  if (contactP10) {
+    const phoneMatch = activeRegs.find(
+      (r) => r.registration_type !== 'CONTINGENT' && normalizePhone10(r.phone) === contactP10,
+    );
+    if (phoneMatch) {
+      return `Contact phone "${checkContactPhone}" is already registered under ${phoneMatch.event_name} (${phoneMatch.ref_id}). One person can participate in only one event.`;
+    }
+  }
+
+  const activeMembers = db
+    .prepare(
+      `SELECT tm.name, tm.phone, r.ref_id, r.event_name, r.college_name
+       FROM team_members tm
+       JOIN registrations r ON r.id = tm.registration_id
+       WHERE r.payment_status IN ('PENDING_VERIFICATION', 'PAID') AND r.id != ?`,
+    )
+    .all(excludeRegId || 0);
+
+  const phoneIndex = new Map();
+  const keyIndex = new Map();
+  for (const r of activeRegs) {
+    if (r.registration_type !== 'CONTINGENT') {
+      const rp = normalizePhone10(r.phone);
+      if (rp) phoneIndex.set(rp, { ref_id: r.ref_id, event_name: r.event_name, name: r.email });
+    }
+  }
+  for (const m of activeMembers) {
+    const mp = normalizePhone10(m.phone);
+    if (mp) phoneIndex.set(mp, { ref_id: m.ref_id, event_name: m.event_name, name: m.name });
+    const mk = normalizePersonKey(m.name, m.college_name);
+    if (mk) keyIndex.set(mk, { ref_id: m.ref_id, event_name: m.event_name, name: m.name });
+  }
+
+  for (const cand of candidates) {
+    const p10 = normalizePhone10(cand.phone);
+    if (p10 && phoneIndex.has(p10)) {
+      const hit = phoneIndex.get(p10);
+      return `Phone number ${cand.phone} (${cand.name}) is already registered in ${hit.event_name} (${hit.ref_id}). One person cannot register for multiple events.`;
+    }
+    const key = normalizePersonKey(cand.name, collegeName);
+    if (key && keyIndex.has(key)) {
+      const hit = keyIndex.get(key);
+      return `${cand.name} from ${collegeName} is already registered in ${hit.event_name} (${hit.ref_id}). One person cannot register for multiple events.`;
+    }
+  }
+  return null;
+}
+
 function getRegistrationWithMembers(db, regRow) {
   if (!regRow) return null;
   const members = db
-    .prepare('SELECT id, member_order, name, college_year, is_leader FROM team_members WHERE registration_id = ? ORDER BY member_order ASC')
+    .prepare('SELECT id, member_order, name, phone, college_year, is_leader FROM team_members WHERE registration_id = ? ORDER BY member_order ASC')
     .all(regRow.id);
   let contingentEvents = [];
   try {
@@ -158,7 +289,7 @@ export function createAppServer(options = {}) {
     return verifySessionToken(cookies.naissance_admin, appSecret);
   }
 
-  async function approveRegistration(reg, { customFee, adminNote } = {}) {
+  async function approveRegistration(reg, { customFee, adminNote, origin } = {}) {
     const settings = getSettingsMap(db);
     const now = new Date().toISOString();
     const token = reg.entry_token || signEntryToken(reg.ref_id, reg.event_id, appSecret);
@@ -182,7 +313,8 @@ export function createAppServer(options = {}) {
     ).run(finalFee, token, noteToStore, now, now, reg.id);
 
     const updated = getRegistrationWithMembers(db, db.prepare('SELECT * FROM registrations WHERE id = ?').get(reg.id));
-    const entryQrDataUrl = await generateQrDataUrl(updated.entry_token, '#0e0708', '#ffffff');
+    const entryQrPayload = buildEntryScanUrl(origin, updated.entry_token);
+    const entryQrDataUrl = await generateQrDataUrl(entryQrPayload, '#0e0708', '#ffffff');
     const emailResult = await dispatchConfirmationEmail({
       db,
       registration: updated,
@@ -196,7 +328,8 @@ export function createAppServer(options = {}) {
 
   const server = http.createServer(async (req, res) => {
     try {
-      const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+      const origin = `http://${req.headers.host || 'localhost'}`;
+      const reqUrl = new URL(req.url || '/', origin);
       const pathname = reqUrl.pathname;
 
       /* ---------------- PUBLIC API ROUTES ---------------- */
@@ -211,7 +344,8 @@ export function createAppServer(options = {}) {
             db.prepare(`SELECT COALESCE(SUM(member_count), 0) AS s FROM registrations WHERE payment_status = 'PAID'`).get().s,
         };
         const venueQrDataUrl = await generateQrDataUrl(settings.venue_maps_url, '#140c08', '#ffffff');
-        return sendJson(res, 200, { ok: true, settings, events, stats, venueQrDataUrl });
+        const pricing = getContingentPricingConfig();
+        return sendJson(res, 200, { ok: true, settings, events, stats, pricing, venueQrDataUrl });
       }
 
       if (pathname === '/api/public/upi-qr' && req.method === 'GET') {
@@ -236,7 +370,7 @@ export function createAppServer(options = {}) {
         const phone = String(body.phone || '').trim();
         const email = String(body.email || '').trim().toLowerCase();
         const collegeName = String(body.college_name || '').trim();
-        const degreeLevel = String(body.degree_level || 'MIXED').trim().toUpperCase();
+        const degreeLevel = String(body.degree_level || 'PG').trim().toUpperCase();
         const teamName = String(body.team_name || '').trim() || `${collegeName} Contingent`;
         const delegationNotes = String(body.delegation_notes || '').trim().slice(0, 500);
         const selectedRaw = Array.isArray(body.selected_events) ? body.selected_events : [];
@@ -245,8 +379,8 @@ export function createAppServer(options = {}) {
         if (!isValidPhone(phone)) return sendJson(res, 400, { ok: false, error: 'Please enter a valid 10–15 digit phone number.' });
         if (!isValidEmail(email)) return sendJson(res, 400, { ok: false, error: 'Please enter a valid email address.' });
         if (collegeName.length < 2) return sendJson(res, 400, { ok: false, error: 'College / institution name is required.' });
-        if (!['PG', 'UG', 'MIXED'].includes(degreeLevel)) {
-          return sendJson(res, 400, { ok: false, error: 'Invalid contingent category.' });
+        if (degreeLevel !== 'PG') {
+          return sendJson(res, 400, { ok: false, error: 'Contingent registration is exclusively open to Postgraduate (PG) delegations.' });
         }
         if (selectedRaw.length === 0) {
           return sendJson(res, 400, { ok: false, error: 'Please select at least one event for your contingent.' });
@@ -254,11 +388,14 @@ export function createAppServer(options = {}) {
 
         const resolvedItems = [];
         const contingentMembers = [];
+        const seenEventIds = new Set();
         let standardTotal = 0;
         let totalTeams = 0;
 
         for (const item of selectedRaw) {
           const evId = String(item?.event_id || '').trim();
+          if (seenEventIds.has(evId)) continue;
+          seenEventIds.add(evId);
           const teamCount = Math.max(1, Math.min(20, Number.parseInt(item?.team_count, 10) || 1));
           const evRow = db.prepare('SELECT * FROM events WHERE id = ?').get(evId);
           if (!evRow) return sendJson(res, 404, { ok: false, error: `Unknown arena "${evId}".` });
@@ -267,53 +404,47 @@ export function createAppServer(options = {}) {
           if (ev.slots_remaining < teamCount) {
             return sendJson(res, 400, { ok: false, error: `Only ${ev.slots_remaining} slot(s) remaining in ${ev.name}.` });
           }
-          if (degreeLevel === 'UG' && ev.eligibility === 'PG') {
-            return sendJson(res, 400, {
-              ok: false,
-              error: `${ev.name} is PG-only. Switch Contingent Type to "PG" or "Mixed (UG & PG)".`,
-            });
-          }
 
           const validatedTeams = [];
-          if (Array.isArray(item.teams) && item.teams.length > 0) {
-            if (item.teams.length !== teamCount) {
-              return sendJson(res, 400, { ok: false, error: `Please complete all ${teamCount} team(s) for ${ev.name}.` });
+          if (!Array.isArray(item.teams) || item.teams.length !== teamCount) {
+            return sendJson(res, 400, { ok: false, error: `Please complete all ${teamCount} team(s) for ${ev.name}.` });
+          }
+          for (let tIdx = 0; tIdx < item.teams.length; tIdx++) {
+            const tObj = item.teams[tIdx] || {};
+            const tName = String(tObj.team_name || '').trim() || `${teamName} - ${ev.name} #${tIdx + 1}`;
+            const tMembers = Array.isArray(tObj.members) ? tObj.members : [];
+            const tLeaderIdx = Number.parseInt(tObj.leader_index, 10) || 0;
+            if (tMembers.length < ev.min_members || tMembers.length > ev.max_members) {
+              return sendJson(res, 400, {
+                ok: false,
+                error: `${ev.name} Team #${tIdx + 1} requires ${ev.min_members}${ev.min_members === ev.max_members ? '' : `–${ev.max_members}`} member(s).`,
+              });
             }
-            for (let tIdx = 0; tIdx < item.teams.length; tIdx++) {
-              const tObj = item.teams[tIdx] || {};
-              const tName = String(tObj.team_name || '').trim() || `${teamName} - ${ev.name} #${tIdx + 1}`;
-              const tMembers = Array.isArray(tObj.members) ? tObj.members : [];
-              const tLeaderIdx = Number.parseInt(tObj.leader_index, 10) || 0;
-              if (tMembers.length < ev.min_members || tMembers.length > ev.max_members) {
+            const cleaned = [];
+            for (let mIdx = 0; mIdx < tMembers.length; mIdx++) {
+              const mName = String(tMembers[mIdx]?.name || '').trim();
+              const mPhone = String(tMembers[mIdx]?.phone || '').trim();
+              const mYear = String(tMembers[mIdx]?.college_year || '').trim();
+              if (mName.length < 2 || !isValidPhone(mPhone) || !mYear) {
                 return sendJson(res, 400, {
                   ok: false,
-                  error: `${ev.name} Team #${tIdx + 1} requires ${ev.min_members}${ev.min_members === ev.max_members ? '' : `–${ev.max_members}`} member(s).`,
+                  error: `Enter full name, 10-digit phone number, and college year for ${ev.name} Team #${tIdx + 1} Member #${mIdx + 1}.`,
                 });
               }
-              const cleaned = [];
-              for (let mIdx = 0; mIdx < tMembers.length; mIdx++) {
-                const mName = String(tMembers[mIdx]?.name || '').trim();
-                const mYear = String(tMembers[mIdx]?.college_year || '').trim();
-                if (mName.length < 2 || !mYear) {
-                  return sendJson(res, 400, {
-                    ok: false,
-                    error: `Enter full name and college year for ${ev.name} Team #${tIdx + 1} Member #${mIdx + 1}.`,
-                  });
-                }
-                const isLead = mIdx === tLeaderIdx ? 1 : 0;
-                cleaned.push({ name: mName, college_year: mYear, is_leader: isLead });
-                contingentMembers.push({
-                  member_order: contingentMembers.length + 1,
-                  name: mName,
-                  college_year: `[${ev.name} · ${tName}] ${mYear}`,
-                  is_leader: isLead,
-                });
-              }
-              if (cleaned.filter((m) => m.is_leader === 1).length !== 1) {
-                return sendJson(res, 400, { ok: false, error: `Select one Team Leader for ${ev.name} Team #${tIdx + 1}.` });
-              }
-              validatedTeams.push({ team_name: tName, members: cleaned });
+              const isLead = mIdx === tLeaderIdx ? 1 : 0;
+              cleaned.push({ name: mName, phone: mPhone, college_year: mYear, is_leader: isLead });
+              contingentMembers.push({
+                member_order: contingentMembers.length + 1,
+                name: mName,
+                phone: mPhone,
+                college_year: `[${ev.name} · ${tName}] ${mYear}`,
+                is_leader: isLead,
+              });
             }
+            if (cleaned.filter((m) => m.is_leader === 1).length !== 1) {
+              return sendJson(res, 400, { ok: false, error: `Select one Team Leader for ${ev.name} Team #${tIdx + 1}.` });
+            }
+            validatedTeams.push({ team_name: tName, members: cleaned });
           }
 
           const subtotal = ev.team_fee * teamCount;
@@ -330,8 +461,19 @@ export function createAppServer(options = {}) {
           });
         }
 
+        const conflict = findActiveParticipantConflicts(db, {
+          collegeName,
+          candidates: contingentMembers,
+          excludeRegId: 0,
+        });
+        if (conflict) return sendJson(res, 409, { ok: false, error: conflict });
+
+        const pricingCfg = getContingentPricingConfig();
+        const isAllEvents = resolvedItems.length >= pricingCfg.total_events_required;
+        const packagePayable = isAllEvents ? pricingCfg.current_package_fee : standardTotal;
+
         const totalMembersCount = contingentMembers.length || totalTeams;
-        const summaryName = `CONTINGENT (${resolvedItems.length} Arena${resolvedItems.length > 1 ? 's' : ''} · ${totalTeams} Team${totalTeams > 1 ? 's' : ''}): ${resolvedItems
+        const summaryName = `CONTINGENT (${resolvedItems.length}/12 Arenas · ${totalTeams} Team${totalTeams > 1 ? 's' : ''}): ${resolvedItems
           .map((x) => `${x.event_name} ×${x.team_count}`)
           .join(', ')}`.slice(0, 220);
 
@@ -355,10 +497,10 @@ export function createAppServer(options = {}) {
             phone,
             email,
             collegeName,
-            degreeLevel,
+            'PG',
             totalMembersCount,
             standardTotal,
-            standardTotal,
+            packagePayable,
             delegationNotes,
             JSON.stringify(resolvedItems),
             now,
@@ -367,24 +509,20 @@ export function createAppServer(options = {}) {
 
         const regId = info.lastInsertRowid;
         const insertMember = db.prepare(
-          'INSERT INTO team_members (registration_id, member_order, name, college_year, is_leader) VALUES (?, ?, ?, ?, ?)',
+          'INSERT INTO team_members (registration_id, member_order, name, phone, college_year, is_leader) VALUES (?, ?, ?, ?, ?, ?)',
         );
-        if (contingentMembers.length > 0) {
-          for (const m of contingentMembers) {
-            insertMember.run(regId, m.member_order, m.name, m.college_year, m.is_leader);
-          }
-        } else {
-          insertMember.run(regId, 1, contactName, `${degreeLevel} Contingent Head (${totalTeams} teams)`, 1);
+        for (const m of contingentMembers) {
+          insertMember.run(regId, m.member_order, m.name, m.phone, m.college_year, m.is_leader);
         }
 
         const settings = getSettingsMap(db);
         const upiUri = buildUpiUri({
           vpa: settings.upi_vpa,
           payeeName: settings.upi_payee_name,
-          amount: standardTotal,
+          amount: packagePayable,
           note: refId,
         });
-        const upiQrDataUrl = standardTotal > 0 ? await generateQrDataUrl(upiUri, '#140c08', '#ffffff') : null;
+        const upiQrDataUrl = packagePayable > 0 ? await generateQrDataUrl(upiUri, '#140c08', '#ffffff') : null;
 
         return sendJson(res, 201, {
           ok: true,
@@ -394,10 +532,18 @@ export function createAppServer(options = {}) {
           team_name: teamName,
           selected_events: resolvedItems,
           total_teams: totalTeams,
+          is_package_discount: isAllEvents,
+          is_early_bird: pricingCfg.is_early_bird,
+          package_fee: pricingCfg.current_package_fee,
           standard_fee: standardTotal,
-          expected_amount: standardTotal,
+          expected_amount: packagePayable,
+          savings: isAllEvents ? Math.max(0, standardTotal - packagePayable) : 0,
           upi_vpa: settings.upi_vpa,
           upi_payee_name: settings.upi_payee_name,
+          bank_account_name: settings.bank_account_name,
+          bank_account_no: settings.bank_account_no,
+          bank_branch: settings.bank_branch,
+          bank_ifsc: settings.bank_ifsc,
           upi_uri: upiUri,
           upi_qr_data_url: upiQrDataUrl,
         });
@@ -463,9 +609,13 @@ export function createAppServer(options = {}) {
         const cleanedMembers = [];
         for (let i = 0; i < membersInput.length; i++) {
           const mName = String(membersInput[i]?.name || '').trim();
+          const mPhone = String(membersInput[i]?.phone || '').trim();
           const mYear = String(membersInput[i]?.college_year || '').trim();
           if (mName.length < 2) {
             return sendJson(res, 400, { ok: false, error: `Please enter full name for Team Member #${i + 1}.` });
+          }
+          if (!isValidPhone(mPhone)) {
+            return sendJson(res, 400, { ok: false, error: `Please enter a valid 10-digit phone number for Team Member #${i + 1}.` });
           }
           if (!mYear) {
             return sendJson(res, 400, { ok: false, error: `Please select college year for Team Member #${i + 1}.` });
@@ -473,6 +623,7 @@ export function createAppServer(options = {}) {
           cleanedMembers.push({
             member_order: i + 1,
             name: mName,
+            phone: mPhone,
             college_year: mYear,
             is_leader: i === leaderIndex ? 1 : 0,
           });
@@ -481,6 +632,17 @@ export function createAppServer(options = {}) {
         const leaderCount = cleanedMembers.filter((m) => m.is_leader === 1).length;
         if (leaderCount !== 1) {
           return sendJson(res, 400, { ok: false, error: 'Please select exactly one Team Leader.' });
+        }
+
+        const conflict = findActiveParticipantConflicts(db, {
+          collegeName,
+          checkEmail: email,
+          checkContactPhone: phone,
+          candidates: cleanedMembers,
+          excludeRegId: 0,
+        });
+        if (conflict) {
+          return sendJson(res, 409, { ok: false, error: conflict });
         }
 
         const expectedAmount = Math.max(0, Number(ev.team_fee));
@@ -513,10 +675,10 @@ export function createAppServer(options = {}) {
         const regId = info.lastInsertRowid;
 
         const insertMember = db.prepare(
-          'INSERT INTO team_members (registration_id, member_order, name, college_year, is_leader) VALUES (?, ?, ?, ?, ?)',
+          'INSERT INTO team_members (registration_id, member_order, name, phone, college_year, is_leader) VALUES (?, ?, ?, ?, ?, ?)',
         );
         for (const m of cleanedMembers) {
-          insertMember.run(regId, m.member_order, m.name, m.college_year, m.is_leader);
+          insertMember.run(regId, m.member_order, m.name, m.phone, m.college_year, m.is_leader);
         }
 
         const settings = getSettingsMap(db);
@@ -537,6 +699,10 @@ export function createAppServer(options = {}) {
           expected_amount: expectedAmount,
           upi_vpa: settings.upi_vpa,
           upi_payee_name: settings.upi_payee_name,
+          bank_account_name: settings.bank_account_name,
+          bank_account_no: settings.bank_account_no,
+          bank_branch: settings.bank_branch,
+          bank_ifsc: settings.bank_ifsc,
           upi_uri: upiUri,
           upi_qr_data_url: upiQrDataUrl,
         });
@@ -551,8 +717,17 @@ export function createAppServer(options = {}) {
           return sendJson(res, 400, { ok: false, error: 'This registration is already verified and PAID.' });
         }
 
-        const isBulk = body.is_bulk_payment ? 1 : 0;
+        const isContingent = reg.registration_type === 'CONTINGENT';
+        if (!isContingent && body.is_bulk_payment) {
+          return sendJson(res, 400, {
+            ok: false,
+            error: 'Combined / Bulk Transfer is only supported in Contingent mode.',
+          });
+        }
+        const isBulk = isContingent ? 1 : 0;
         const bulkNote = String(body.bulk_note || '').trim().slice(0, 240);
+        const accountHolderName = String(body.account_holder_name || '').trim().slice(0, 120);
+        const bankName = String(body.bank_name || '').trim().slice(0, 120);
         const utrRaw = String(body.utr_number || '').trim();
         const utrClean = utrRaw.replace(/\s+/g, '').toUpperCase();
         const claimedAmountRaw = body.claimed_amount;
@@ -561,17 +736,29 @@ export function createAppServer(options = {}) {
             ? Math.max(0, Math.round(Number(claimedAmountRaw)))
             : reg.expected_amount;
 
+        if (accountHolderName.length < 2) {
+          return sendJson(res, 400, { ok: false, error: 'Please enter the Bank Account Holder Name.' });
+        }
+        if (bankName.length < 2) {
+          return sendJson(res, 400, { ok: false, error: 'Please enter the Bank Name used for transfer.' });
+        }
         if (reg.expected_amount > 0 && (utrClean.length < 6 || utrClean.length > 32 || !/^[A-Z0-9_-]+$/.test(utrClean))) {
           return sendJson(res, 400, {
             ok: false,
             error: 'Please enter a valid UPI Transaction / UTR Reference ID (at least 6 alphanumeric characters).',
           });
         }
-        if (isBulk && bulkNote.length < 4) {
-          return sendJson(res, 400, {
-            ok: false,
-            error: 'For bulk / negotiated transfers, please add a brief note (e.g., "Spoke to Darshan · 5 teams combined ₹1750").',
-          });
+
+        const regWithMembers = getRegistrationWithMembers(db, reg);
+        const conflict = findActiveParticipantConflicts(db, {
+          collegeName: reg.college_name,
+          checkEmail: isContingent ? '' : reg.email,
+          checkContactPhone: isContingent ? '' : reg.phone,
+          candidates: regWithMembers.members,
+          excludeRegId: reg.id,
+        });
+        if (conflict) {
+          return sendJson(res, 409, { ok: false, error: conflict });
         }
 
         if (reg.expected_amount > 0 && !isBulk) {
@@ -584,7 +771,7 @@ export function createAppServer(options = {}) {
           if (dup) {
             return sendJson(res, 409, {
               ok: false,
-              error: `UTR ${utrClean} is already linked to ${dup.ref_id}. If you made one combined bulk payment for multiple teams, enable "Bulk / Negotiated Transfer" and add a coordinator note.`,
+              error: `UTR ${utrClean} is already linked to ${dup.ref_id}. Each PG/UG team registration must have a unique UPI transaction ID.`,
             });
           }
         }
@@ -605,6 +792,13 @@ export function createAppServer(options = {}) {
           screenshotRel = filename;
         }
 
+        if (reg.expected_amount > 0 && !screenshotRel) {
+          return sendJson(res, 400, {
+            ok: false,
+            error: 'Please upload your UPI payment screenshot or transaction receipt (mandatory).',
+          });
+        }
+
         const now = new Date().toISOString();
         const finalUtr = reg.expected_amount === 0 && !utrClean ? 'FREE-WAIVED' : utrClean;
 
@@ -612,16 +806,24 @@ export function createAppServer(options = {}) {
           `UPDATE registrations
            SET utr_number = ?,
                claimed_amount = ?,
+               account_holder_name = ?,
+               bank_name = ?,
                is_bulk_payment = ?,
                bulk_note = ?,
                screenshot_data = ?,
                payment_status = 'PENDING_VERIFICATION',
                updated_at = ?
            WHERE id = ?`,
-        ).run(finalUtr, claimedAmount, isBulk, bulkNote, screenshotRel, now, reg.id);
+        ).run(finalUtr, claimedAmount, accountHolderName, bankName, isBulk, bulkNote, screenshotRel, now, reg.id);
 
         const full = getRegistrationWithMembers(db, db.prepare('SELECT * FROM registrations WHERE id = ?').get(reg.id));
-        await syncToAppsScript({ action: 'sync_registration', registration: full });
+        const settings = getSettingsMap(db);
+        const receiptMailResult = await dispatchRegistrationReceivedEmail({
+          db,
+          registration: full,
+          members: full.members,
+          settings,
+        });
 
         return sendJson(res, 200, {
           ok: true,
@@ -629,6 +831,7 @@ export function createAppServer(options = {}) {
           payment_status: 'PENDING_VERIFICATION',
           utr_number: finalUtr,
           claimed_amount: claimedAmount,
+          emailResult: receiptMailResult,
         });
       }
 
@@ -659,10 +862,9 @@ export function createAppServer(options = {}) {
 
         const full = getRegistrationWithMembers(db, reg);
         const settings = getSettingsMap(db);
-        const entryQrDataUrl =
-          full.payment_status === 'PAID' && full.entry_token
-            ? await generateQrDataUrl(full.entry_token, '#0e0708', '#ffffff')
-            : null;
+        const entryQrPayload =
+          full.payment_status === 'PAID' && full.entry_token ? buildEntryScanUrl(origin, full.entry_token) : null;
+        const entryQrDataUrl = entryQrPayload ? await generateQrDataUrl(entryQrPayload, '#0e0708', '#ffffff') : null;
 
         return sendJson(res, 200, {
           ok: true,
@@ -678,6 +880,8 @@ export function createAppServer(options = {}) {
             standard_fee: full.standard_fee,
             expected_amount: full.expected_amount,
             claimed_amount: full.claimed_amount,
+            account_holder_name: full.account_holder_name,
+            bank_name: full.bank_name,
             utr_number: full.utr_number,
             is_bulk_payment: Boolean(full.is_bulk_payment),
             payment_status: full.payment_status,
@@ -777,6 +981,7 @@ export function createAppServer(options = {}) {
           const result = await approveRegistration(reg, {
             customFee: body.custom_fee,
             adminNote: body.admin_note,
+            origin,
           });
           return sendJson(res, 200, { ok: true, ...result });
         }
@@ -821,7 +1026,7 @@ export function createAppServer(options = {}) {
 
         if (pathname === '/api/admin/verify-qr' && req.method === 'POST') {
           const body = await readJsonBody(req);
-          const input = String(body.token_or_ref || '').trim();
+          const input = extractTokenOrRef(body.token_or_ref);
           let targetRef = input.toUpperCase();
           let signatureVerified = false;
 
@@ -867,6 +1072,7 @@ export function createAppServer(options = {}) {
             if (reg) {
               const out = await approveRegistration(reg, {
                 adminNote: body.admin_note || 'Approved via Bank CSV UTR Auto-Match',
+                origin,
               });
               approved.push(out.registration.ref_id);
             }
@@ -942,10 +1148,6 @@ export function createAppServer(options = {}) {
             query += ' AND payment_status = ?';
             params.push(statusFilter);
           }
-          if (eventFilter && eventFilter !== 'ALL') {
-            query += ' AND event_id = ?';
-            params.push(eventFilter);
-          }
           if (catFilter === 'PG') {
             query += ` AND registration_type != 'CONTINGENT' AND degree_level = 'PG'`;
           } else if (catFilter === 'UG') {
@@ -955,34 +1157,44 @@ export function createAppServer(options = {}) {
           }
           query += ' ORDER BY created_at DESC';
 
-          const rows = db.prepare(query).all(...params);
+          const rawRows = db.prepare(query).all(...params);
+          const rows = rawRows
+            .map((row) => getRegistrationWithMembers(db, row))
+            .filter((full) => {
+              if (!eventFilter || eventFilter === 'ALL') return true;
+              if (full.event_id === eventFilter) return true;
+              if (full.registration_type === 'CONTINGENT' && Array.isArray(full.contingent_events)) {
+                return full.contingent_events.some((ce) => ce.event_id === eventFilter);
+              }
+              return false;
+            });
+
           const header =
             catFilter === 'CONTINGENT'
               ? [
                   'Ref ID', 'Payment Status', 'Delegation Track', 'Contingent Name', 'College',
                   'Contingent Head', 'Phone', 'Email', 'Total Participants', 'Selected Events',
                   'Teams & Members Breakdown', 'Standard Fee (INR)', 'Amount Transferred (INR)',
-                  'UTR Number', 'Transfer Note', 'Checked In', 'Submitted At', 'Approved At',
+                  'Account Holder Name', 'Bank Name', 'UTR Number', 'Transfer Note', 'Checked In', 'Submitted At', 'Approved At',
                 ]
               : [
                   'Ref ID', 'Category', 'Payment Status', 'Event Name', 'Team Name', 'College', 'Degree',
                   'Primary Contact Name', 'Phone', 'Email', 'Member Count', 'Team Leader',
-                  'Member 1 Name', 'Member 1 Year',
-                  'Member 2 Name', 'Member 2 Year',
-                  'Member 3 Name', 'Member 3 Year',
-                  'Member 4 Name', 'Member 4 Year',
-                  'Member 5 Name', 'Member 5 Year',
-                  'Member 6 Name', 'Member 6 Year',
-                  'Standard Fee (INR)', 'Amount Transferred (INR)', 'UTR Number',
-                  'Bulk Transfer', 'Notes', 'Entry Token', 'Checked In', 'Submitted At', 'Approved At',
+                  'Member 1 Name', 'Member 1 Phone', 'Member 1 Year',
+                  'Member 2 Name', 'Member 2 Phone', 'Member 2 Year',
+                  'Member 3 Name', 'Member 3 Phone', 'Member 3 Year',
+                  'Member 4 Name', 'Member 4 Phone', 'Member 4 Year',
+                  'Member 5 Name', 'Member 5 Phone', 'Member 5 Year',
+                  'Member 6 Name', 'Member 6 Phone', 'Member 6 Year',
+                  'Standard Fee (INR)', 'Amount Transferred (INR)', 'Account Holder Name', 'Bank Name',
+                  'UTR Number', 'Bulk Transfer', 'Notes', 'Entry Token', 'Checked In', 'Submitted At', 'Approved At',
                 ];
 
           const dataRows = [];
-          for (const row of rows) {
-            const full = getRegistrationWithMembers(db, row);
+          for (const full of rows) {
             if (catFilter === 'CONTINGENT') {
               const rosterStr = full.members
-                .map((m, idx) => `${idx + 1}. ${m.name} [${m.college_year}]${m.is_leader ? ' (Leader)' : ''}`)
+                .map((m, idx) => `${idx + 1}. ${m.name} (${m.phone || '-'}) [${m.college_year}]${m.is_leader ? ' (Leader)' : ''}`)
                 .join(' | ');
               dataRows.push([
                 full.ref_id,
@@ -998,6 +1210,8 @@ export function createAppServer(options = {}) {
                 rosterStr,
                 full.standard_fee,
                 full.claimed_amount ?? full.expected_amount,
+                full.account_holder_name || '',
+                full.bank_name || '',
                 full.utr_number || '',
                 [full.bulk_note, full.admin_note].filter(Boolean).join(' / '),
                 full.checked_in ? 'YES' : 'NO',
@@ -1009,6 +1223,7 @@ export function createAppServer(options = {}) {
               const memberCols = [];
               for (let i = 0; i < 6; i++) {
                 memberCols.push(full.members[i] ? full.members[i].name : '');
+                memberCols.push(full.members[i] ? full.members[i].phone || '' : '');
                 memberCols.push(full.members[i] ? full.members[i].college_year : '');
               }
               dataRows.push([
@@ -1027,6 +1242,8 @@ export function createAppServer(options = {}) {
                 ...memberCols,
                 full.standard_fee,
                 full.claimed_amount ?? full.expected_amount,
+                full.account_holder_name || '',
+                full.bank_name || '',
                 full.utr_number || '',
                 full.is_bulk_payment ? 'YES' : 'NO',
                 [full.bulk_note, full.admin_note].filter(Boolean).join(' / '),
@@ -1038,7 +1255,13 @@ export function createAppServer(options = {}) {
             }
           }
 
-          const prefix = catFilter === 'ALL' ? 'NAISSANCE-2027-Teams' : `NAISSANCE-2027-${catFilter}`;
+          const prefix = [
+            'NAISSANCE-2027',
+            catFilter === 'ALL' ? 'Teams' : catFilter,
+            eventFilter && eventFilter !== 'ALL' ? eventFilter : null,
+          ]
+            .filter(Boolean)
+            .join('-');
           if (fmt === 'xls') {
             res.writeHead(200, {
               'Content-Type': 'application/vnd.ms-excel; charset=utf-8',
@@ -1068,10 +1291,6 @@ export function createAppServer(options = {}) {
             query += ' AND payment_status = ?';
             params.push(statusFilter);
           }
-          if (eventFilter && eventFilter !== 'ALL') {
-            query += ' AND event_id = ?';
-            params.push(eventFilter);
-          }
           if (catFilter === 'PG') {
             query += ` AND registration_type != 'CONTINGENT' AND degree_level = 'PG'`;
           } else if (catFilter === 'UG') {
@@ -1081,15 +1300,25 @@ export function createAppServer(options = {}) {
           }
           query += ' ORDER BY created_at DESC';
 
-          const rows = db.prepare(query).all(...params);
+          const rawRows = db.prepare(query).all(...params);
+          const rows = rawRows
+            .map((row) => getRegistrationWithMembers(db, row))
+            .filter((full) => {
+              if (!eventFilter || eventFilter === 'ALL') return true;
+              if (full.event_id === eventFilter) return true;
+              if (full.registration_type === 'CONTINGENT' && Array.isArray(full.contingent_events)) {
+                return full.contingent_events.some((ce) => ce.event_id === eventFilter);
+              }
+              return false;
+            });
+
           const header = [
             'Ref ID', 'Category', 'Payment Status', 'Event Name', 'Team Name', 'Participant #',
-            'Participant Name', 'College Year / Roster', 'Role', 'College', 'Degree',
-            'Primary Contact Phone', 'Primary Contact Email', 'Checked In', 'Submitted At',
+            'Participant Name', 'Participant Phone', 'College Year / Roster', 'Role', 'College', 'Degree',
+            'Primary Contact Email', 'Account Holder Name', 'Bank Name', 'Checked In', 'Submitted At',
           ];
           const dataRows = [];
-          for (const row of rows) {
-            const full = getRegistrationWithMembers(db, row);
+          for (const full of rows) {
             const cat = full.registration_type === 'CONTINGENT' ? 'CONTINGENT' : full.degree_level;
             full.members.forEach((m, idx) => {
               dataRows.push([
@@ -1100,19 +1329,28 @@ export function createAppServer(options = {}) {
                 full.team_name,
                 idx + 1,
                 m.name,
+                m.phone || '',
                 m.college_year,
                 m.is_leader ? 'TEAM LEADER' : 'MEMBER',
                 full.college_name,
                 full.degree_level,
-                full.phone,
                 full.email,
+                full.account_holder_name || '',
+                full.bank_name || '',
                 full.checked_in ? 'YES' : 'NO',
                 full.created_at,
               ]);
             });
           }
 
-          const prefix = catFilter === 'ALL' ? 'NAISSANCE-2027-Participants' : `NAISSANCE-2027-${catFilter}-Participants`;
+          const prefix = [
+            'NAISSANCE-2027',
+            catFilter === 'ALL' ? null : catFilter,
+            eventFilter && eventFilter !== 'ALL' ? eventFilter : null,
+            'Participants',
+          ]
+            .filter(Boolean)
+            .join('-');
           if (fmt === 'xls') {
             res.writeHead(200, {
               'Content-Type': 'application/vnd.ms-excel; charset=utf-8',

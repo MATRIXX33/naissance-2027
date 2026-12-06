@@ -44,6 +44,8 @@ CREATE TABLE IF NOT EXISTS registrations (
   expected_amount INTEGER NOT NULL,
   claimed_amount INTEGER,
   utr_number TEXT,
+  account_holder_name TEXT NOT NULL DEFAULT '',
+  bank_name TEXT NOT NULL DEFAULT '',
   is_bulk_payment INTEGER NOT NULL DEFAULT 0,
   bulk_note TEXT NOT NULL DEFAULT '',
   screenshot_data TEXT NOT NULL DEFAULT '',
@@ -64,6 +66,7 @@ CREATE TABLE IF NOT EXISTS team_members (
   registration_id INTEGER NOT NULL REFERENCES registrations(id) ON DELETE CASCADE,
   member_order INTEGER NOT NULL,
   name TEXT NOT NULL,
+  phone TEXT NOT NULL DEFAULT '',
   college_year TEXT NOT NULL,
   is_leader INTEGER NOT NULL DEFAULT 0
 );
@@ -80,8 +83,12 @@ CREATE TABLE IF NOT EXISTS email_outbox (
 );
 
 INSERT OR IGNORE INTO settings (key, value) VALUES
-  ('upi_vpa', 'naissance2027@sdmimd'),
-  ('upi_payee_name', 'SDMIMD NAISSANCE 2027'),
+  ('upi_vpa', 'br94862c@fbl'),
+  ('upi_payee_name', 'SDM Institute of Management Development'),
+  ('bank_account_name', 'SDM Institute of Management Development'),
+  ('bank_account_no', '16890100038823'),
+  ('bank_branch', 'The Federal Bank Limited, Jayalakshmipuram, Mysuru'),
+  ('bank_ifsc', 'FDRL0001689'),
   ('fest_title', 'NAISSANCE 2027'),
   ('fest_theme', 'the IGNITE: Beyond Business'),
   ('fest_dates', '5th – 6th February 2027'),
@@ -131,9 +138,9 @@ INSERT OR IGNORE INTO events (
    '[{"name":"Sohan Monnappa MK","phone":"+91 9686368400"},{"name":"Anurag Das","phone":"+91 9997773072"}]',
    50, 1, 5, '2 participants per team · Exclusively for PG students.'),
 
-   ('ignyx', 'IGNYX', 'Human Resources', 'management', 'PG', 'Days 1 & 2 · 5–6 Feb 2027',
+   ('ignyx', 'INFERNUS', 'Human Resources', 'management', 'PG', 'Days 1 & 2 · 5–6 Feb 2027',
    'The Rise of the Syndicate',
-   'Step into organisational building where talent becomes strength, strategy fuels growth, and leadership shapes the future across recruitment, talent management, and organisational development.',
+   'Step into INFERNUS — organisational building where talent becomes strength, strategy fuels growth, and leadership shapes the future across recruitment, talent management, and organisational development.',
    2, 2, 800, 16000, 13000, 11000, 0, '₹16,000 Winner · ₹13,000 Runner · ₹11,000 2nd Runner',
    '[{"name":"Utkarsh","phone":"+91 60020 70942"},{"name":"Kushal M","phone":"+91 9036727962"}]',
    50, 1, 6, '2 participants per team · Exclusively for PG students.'),
