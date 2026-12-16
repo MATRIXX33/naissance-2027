@@ -39,7 +39,7 @@
       .replace(/'/g, '&#39;');
 
   const formatInr = (num) => `₹${Number(num || 0).toLocaleString('en-IN')}`;
-  const eventBannerPath = (eventId) => `assets/events/${encodeURIComponent(eventId)}.jpg`;
+  const eventBannerPath = (eventId) => `assets/events/${encodeURIComponent(eventId)}.webp`;
 
   /* -------------------------------------------------------------------------
      1. Theme & Mobile Navigation Drawer
@@ -548,7 +548,7 @@
         return `
         <article class="event-card" data-event-id="${escapeHtml(ev.id)}">
           <div class="card-art-strip">
-            <img src="${eventBannerPath(ev.id)}" alt="" width="640" height="360" loading="lazy" class="card-art-img">
+            <img src="${eventBannerPath(ev.id)}" alt="" width="600" height="600" loading="lazy" class="card-art-img">
             <div class="card-art-scrim"></div>
             <span class="badge ${isMgmt ? 'badge--mgmt' : 'badge--extra'}">
               ${isMgmt ? 'PG · Academic' : 'UG & PG · Non-Academic'}

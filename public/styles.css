@@ -1096,7 +1096,7 @@ code {
   position: relative;
   overflow: clip;
   display: grid;
-  grid-template-rows: 152px auto 1fr auto auto;
+  grid-template-rows: 178px auto 1fr auto auto;
   gap: 0.72rem;
   background: var(--bg-surface);
   border: 1px solid var(--border-soft);
@@ -1140,23 +1140,26 @@ code {
   align-items: flex-end;
   justify-content: space-between;
   padding: 0.75rem 1.15rem;
-  background: #0d0709;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 182, 6, 0.16), #12090c 68%);
 }
 
 .card-art-img {
   position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
+  inset-block: 10px 38px;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: 128px;
+  block-size: 128px;
+  object-fit: contain;
   object-position: center;
-  transition: transform 0.4s ease;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+  transition: transform 0.35s ease;
 }
 
 .card-art-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(10, 6, 8, 0.08) 0%, rgba(10, 6, 8, 0.42) 72%, var(--bg-surface) 100%);
+  background: linear-gradient(180deg, transparent 58%, rgba(12, 7, 9, 0.55) 84%, var(--bg-surface) 100%);
   pointer-events: none;
 }
 
@@ -1362,6 +1365,7 @@ code {
   align-items: flex-end;
   padding: 1rem 1.25rem;
   overflow: clip;
+  background: radial-gradient(circle at 82% 50%, rgba(255, 182, 6, 0.14), #12090d 66%);
 }
 
 .dossier-banner-img {
@@ -1370,6 +1374,21 @@ code {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+}
+
+.dossier-banner-img[src*="assets/events/"] {
+  inset-inline: auto 1rem;
+  inset-block: 50% auto;
+  transform: translateY(-50%);
+  inline-size: 104px;
+  block-size: 104px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.7));
+  z-index: 1;
+}
+
+.dossier-arena-banner:has(.dossier-banner-img[src*="assets/events/"]) .dossier-banner-copy {
+  padding-inline-end: 6.75rem;
 }
 
 .dossier-banner-scrim {
@@ -2269,23 +2288,25 @@ dialog::backdrop {
   overflow: clip;
   min-block-size: 175px;
   border-block-end: 1px solid var(--border-soft);
+  background: radial-gradient(circle at 82% 50%, rgba(255, 182, 6, 0.16), #12090d 64%);
 }
 
 .dialog-art-bg {
   position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  opacity: 0.72;
+  inset-inline: auto 4.25rem;
+  inset-block: 50% auto;
+  transform: translateY(-50%);
+  inline-size: 134px;
+  block-size: 134px;
+  object-fit: contain;
+  opacity: 0.96;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.72));
 }
 
 .dialog-art-scrim {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(90deg, rgba(10, 6, 8, 0.9) 0%, rgba(10, 6, 8, 0.56) 62%, rgba(10, 6, 8, 0.22) 100%),
-    linear-gradient(180deg, rgba(10, 6, 8, 0.2), rgba(14, 9, 12, 0.92));
+  background: linear-gradient(90deg, rgba(12, 7, 10, 0.92) 0%, rgba(12, 7, 10, 0.52) 56%, rgba(12, 7, 10, 0.08) 100%);
   pointer-events: none;
 }
 
@@ -2297,6 +2318,10 @@ dialog::backdrop {
   align-items: flex-start;
   gap: 1rem;
   padding: 1.35rem 1.5rem;
+}
+
+.dialog-top > div:first-child {
+  padding-inline-end: 9.25rem;
 }
 
 .dialog-top h1 { font-size: 1.55rem; margin: 0.35rem 0 0.2rem 0; color: #ffffff; }
@@ -3126,6 +3151,15 @@ dialog::backdrop {
   .dialog-body,
   .dialog-footer {
     padding: 1rem;
+  }
+  .dialog-top > div:first-child {
+    padding-inline-end: 3.75rem;
+  }
+  .dialog-art-bg {
+    inset-inline: auto 3.25rem;
+    inline-size: 92px;
+    block-size: 92px;
+    opacity: 0.34;
   }
   .dialog-footer {
     flex-direction: column-reverse;
