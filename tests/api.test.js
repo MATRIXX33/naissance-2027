@@ -372,7 +372,10 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
       assert.ok(!/general queries/i.test(html), `General Queries label must be replaced on ${p}`);
       assert.ok(html.includes('naissance-logo-clean.png'), `Wide clean phoenix logo must appear on ${p}`);
       assert.ok(html.includes('the IGNITE:'), `Branding should say the IGNITE on ${p}`);
-      assert.ok(!html.includes('3,00,000'), `Prize pool should be 3,50,000 on ${p}`);
+      assert.ok(!html.includes('3,50,000'), `Stale 3,50,000 prize pool must be replaced on ${p}`);
+      if (p === '/' || p === '/arenas') {
+        assert.ok(html.includes('3,44,000'), `Prize pool should be 3,44,000 on ${p}`);
+      }
       if (p === '/register') {
         assert.ok(!html.includes('Darshan A S'), 'Student coordinators must be hidden on /register');
         assert.ok(!html.includes('Kavana S'), 'Student coordinators must be hidden on /register');

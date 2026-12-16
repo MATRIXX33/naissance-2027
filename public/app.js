@@ -193,7 +193,7 @@
       if (counterEl) {
         const obj = { val: 0 };
         gsap.to(obj, {
-          val: 350000,
+          val: Number(counterEl.dataset.target) || 344000,
           duration: 1.4,
           delay: 0.25,
           ease: 'power2.out',
