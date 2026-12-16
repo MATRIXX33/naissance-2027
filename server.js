@@ -598,7 +598,13 @@ export function createAppServer(options = {}) {
           });
         }
 
-        if (!Number.isInteger(memberCount) || memberCount < ev.min_members || memberCount > ev.max_members) {
+        const isElevateLeaderOnly = ev.id === 'elevate';
+        const requiredRosterCount = isElevateLeaderOnly ? 2 : memberCount;
+        if (isElevateLeaderOnly) {
+          if (!Number.isInteger(memberCount) || (memberCount !== 2 && (memberCount < ev.min_members || memberCount > ev.max_members))) {
+            return sendJson(res, 400, { ok: false, error: `Invalid team size for ${ev.name}.` });
+          }
+        } else if (!Number.isInteger(memberCount) || memberCount < ev.min_members || memberCount > ev.max_members) {
           return sendJson(res, 400, {
             ok: false,
             error: `${ev.name} requires ${
@@ -612,8 +618,13 @@ export function createAppServer(options = {}) {
           return sendJson(res, 400, { ok: false, error: 'Please enter a Team Name.' });
         }
 
-        if (membersInput.length !== memberCount) {
-          return sendJson(res, 400, { ok: false, error: `Please fill in details for all ${memberCount} team member(s).` });
+        if (membersInput.length !== requiredRosterCount) {
+          return sendJson(res, 400, {
+            ok: false,
+            error: isElevateLeaderOnly
+              ? `${ev.name} requires Team Leader and Deputy Leader details (2 contacts).`
+              : `Please fill in details for all ${memberCount} team member(s).`,
+          });
         }
 
         const cleanedMembers = [];
@@ -676,7 +687,7 @@ export function createAppServer(options = {}) {
           email,
           collegeName,
           degreeLevel,
-          memberCount,
+          requiredRosterCount,
           ev.team_fee,
           expectedAmount,
           now,

@@ -196,7 +196,31 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
     });
     assert.equal(dupPersonResp.status, 409);
 
-    // Initiate UG event Elevate with fresh people & reject duplicate UTR (409)
+    // Initiate UG event Elevate rejects 4-row roster (requires Leader + Deputy Leader = 2 entries)
+    const badElevate = await fetch(`${baseUrl}/api/registrations/initiate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contact_name: 'Other Person',
+        phone: '9988776655',
+        email: 'other@college.edu',
+        college_name: 'Other College',
+        degree_level: 'UG',
+        event_id: 'elevate',
+        team_name: 'StepUp Crew',
+        member_count: 4,
+        members: [
+          { name: 'Other Person', phone: '9988776655', college_year: '2nd Year UG' },
+          { name: 'Dancer Two', phone: '9988776656', college_year: '2nd Year UG' },
+          { name: 'Dancer Three', phone: '9988776657', college_year: '2nd Year UG' },
+          { name: 'Dancer Four', phone: '9988776658', college_year: '2nd Year UG' },
+        ],
+        leader_index: 0,
+      }),
+    });
+    assert.equal(badElevate.status, 400);
+
+    // Initiate UG event Elevate with Team Leader + Deputy Leader (2 entries) & crisp PNG QR
     const init2 = await (
       await fetch(`${baseUrl}/api/registrations/initiate`, {
         method: 'POST',
@@ -209,17 +233,17 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
           degree_level: 'UG',
           event_id: 'elevate',
           team_name: 'StepUp Crew',
-          member_count: 4,
+          member_count: 2,
           members: [
             { name: 'Other Person', phone: '9988776655', college_year: '2nd Year UG' },
-            { name: 'Dancer Two', phone: '9988776656', college_year: '2nd Year UG' },
-            { name: 'Dancer Three', phone: '9988776657', college_year: '2nd Year UG' },
-            { name: 'Dancer Four', phone: '9988776658', college_year: '2nd Year UG' },
+            { name: 'Deputy Dancer', phone: '9988776656', college_year: '2nd Year UG' },
           ],
           leader_index: 0,
         }),
       })
     ).json();
+    assert.equal(init2.ok, true);
+    assert.ok(String(init2.upi_qr_data_url).startsWith('data:image/png;base64,'));
 
     const dupUtrResp = await fetch(`${baseUrl}/api/registrations/submit-payment`, {
       method: 'POST',
@@ -344,11 +368,21 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
       assert.ok(!html.includes('Confirmed Teams'), `Confirmed Teams should be removed on ${p}`);
       assert.ok(!/host institution/i.test(html), `Host Institution label must be removed on ${p}`);
       assert.ok(!/general queries/i.test(html), `General Queries label must be replaced on ${p}`);
-      assert.ok(html.includes('naissance-logo-crest.png'), `Phoenix crest must appear on ${p}`);
+      assert.ok(html.includes('naissance-logo-clean.png'), `Wide clean phoenix logo must appear on ${p}`);
       assert.ok(html.includes('the IGNITE:'), `Branding should say the IGNITE on ${p}`);
+      assert.ok(!html.includes('3,00,000'), `Prize pool should be 3,50,000 on ${p}`);
+      if (p === '/register') {
+        assert.ok(!html.includes('Darshan A S'), 'Student coordinators must be hidden on /register');
+        assert.ok(!html.includes('Kavana S'), 'Student coordinators must be hidden on /register');
+        assert.ok(!html.includes('<select id="reg-event"'), 'Dropdown select for event must be removed on /register');
+      }
     }
     const bmtEv = boot.events.find((e) => e.id === 'beyond-paradigm');
     assert.ok(bmtEv.coordinators.some((c) => c.name === 'Aditi Joshi' && c.phone === '+91 82170 60175'));
+    const elevateEv = boot.events.find((e) => e.id === 'elevate');
+    assert.ok(elevateEv.coordinators.some((c) => c.name === 'Yashika' && c.phone === '+91 7259965558'));
+    const resonanceEv = boot.events.find((e) => e.id === 'resonance');
+    assert.ok(resonanceEv.coordinators.some((c) => c.name === 'Yashika' && c.phone === '+91 7259965558'));
     const photoEv = boot.events.find((e) => e.id === 'parallax');
     assert.equal(photoEv.min_members, 1);
     assert.equal(photoEv.max_members, 1);
@@ -359,6 +393,7 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
 
     const themeHtml = await (await fetch(`${baseUrl}/theme`)).text();
     assert.ok(themeHtml.includes('naissance-2027-brochure.pdf'));
+    assert.ok(themeHtml.includes('brochure-canvas'));
 
     // 12. Contingent is PG-ONLY (rejects UG & rejects Non-Academic), and 8-Academic-Event Contingent applies ₹5,000 Early Bird!
     const contUgFail = await fetch(`${baseUrl}/api/registrations/contingent/initiate`, {

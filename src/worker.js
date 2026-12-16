@@ -122,14 +122,7 @@ function parseCookies(req) {
 }
 
 async function generateQrDataUrl(text) {
-  const svg = await QRCode.toString(String(text), {
-    type: 'svg',
-    errorCorrectionLevel: 'M',
-    margin: 2,
-    width: 320,
-    color: { dark: '#140c08', light: '#ffffff' },
-  });
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  return `data:image/png;base64,${generateQrPngBase64(text)}`;
 }
 
 const CRC_TABLE = (() => {
@@ -887,10 +880,21 @@ export default {
       if (ev.eligibility === 'PG' && degreeLevel !== 'PG') {
         return json({ ok: false, error: `${ev.name} is open exclusively to Postgraduate (PG) students.` }, 400);
       }
-      if (!Number.isInteger(memberCount) || memberCount < ev.min_members || memberCount > ev.max_members) {
-        return json({ ok: false, error: `Invalid team size for ${ev.name}.` }, 400);
+      const isElevateLeaderOnly = ev.id === 'elevate';
+      const requiredRosterCount = isElevateLeaderOnly ? 2 : memberCount;
+      if (isElevateLeaderOnly) {
+        if (!Number.isInteger(memberCount) || (memberCount !== 2 && (memberCount < ev.min_members || memberCount > ev.max_members))) {
+          return json({ ok: false, error: `Invalid team size for ${ev.name}.` }, 400);
+        }
+        if (membersInput.length !== 2) {
+          return json({ ok: false, error: `${ev.name} requires Team Leader and Deputy Leader details (2 contacts).` }, 400);
+        }
+      } else {
+        if (!Number.isInteger(memberCount) || memberCount < ev.min_members || memberCount > ev.max_members) {
+          return json({ ok: false, error: `Invalid team size for ${ev.name}.` }, 400);
+        }
+        if (membersInput.length !== requiredRosterCount) return json({ ok: false, error: 'Complete all team member details.' }, 400);
       }
-      if (membersInput.length !== memberCount) return json({ ok: false, error: 'Complete all team member details.' }, 400);
 
       const cleanedMembers = membersInput.map((m, i) => ({
         member_order: i + 1,
@@ -935,7 +939,7 @@ export default {
           email,
           collegeName,
           degreeLevel,
-          memberCount,
+          requiredRosterCount,
           ev.team_fee,
           ev.team_fee,
           now,

@@ -242,11 +242,14 @@ export const SEED_EVENTS = [
     prize_second_runner: 0,
     prize_third_runner: 0,
     prize_summary: '₹15,000 Winner · ₹10,000 Runner',
-    coordinators: [{ name: 'Gayatri Kamat', phone: '+91 9380477617' }],
+    coordinators: [
+      { name: 'Gayatri Kamat', phone: '+91 9380477617' },
+      { name: 'Yashika', phone: '+91 7259965558' },
+    ],
     max_slots: 35,
     is_open: 1,
     sort_order: 9,
-    notes: '4–6 participants per team · Open to UG & PG students · Conducted on Day 1.',
+    notes: '4–6 performing members (submit Team Name, Team Leader & Deputy Leader contacts) · Open to UG & PG · Day 1.',
   },
   {
     id: 'resonance',
@@ -266,7 +269,10 @@ export const SEED_EVENTS = [
     prize_second_runner: 0,
     prize_third_runner: 0,
     prize_summary: '₹9,000 Winner · ₹6,000 Runner',
-    coordinators: [{ name: 'Gayatri Kamat', phone: '+91 9380477617' }],
+    coordinators: [
+      { name: 'Gayatri Kamat', phone: '+91 9380477617' },
+      { name: 'Yashika', phone: '+91 7259965558' },
+    ],
     max_slots: 50,
     is_open: 1,
     sort_order: 10,

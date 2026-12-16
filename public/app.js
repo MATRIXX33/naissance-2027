@@ -193,7 +193,7 @@
       if (counterEl) {
         const obj = { val: 0 };
         gsap.to(obj, {
-          val: 300000,
+          val: 350000,
           duration: 1.4,
           delay: 0.25,
           ease: 'power2.out',
@@ -619,45 +619,26 @@
   const getRegistrationMode = () => document.querySelector('input[name="degree_level"]:checked')?.value || 'PG';
 
   const renderEventSelectDropdown = () => {
-    const select = el('reg-event');
-    if (!select) return false;
+    const input = el('reg-event');
+    if (!input) return false;
     const deg = getRegistrationMode();
     const isPG = deg === 'PG';
-    const currentVal = select.value;
+    const currentVal = input.value;
 
     const permitted = state.events.filter((ev) => isPG || ev.eligibility !== 'PG');
-    const mgmt = permitted.filter((e) => e.category === 'management');
-    const extra = permitted.filter((e) => e.category === 'extracurricular');
-
-    const renderOpts = (list) =>
-      list
-        .map(
-          (ev) =>
-            `<option value="${escapeHtml(ev.id)}" ${!ev.is_open ? 'disabled' : ''}>${escapeHtml(ev.name)} · ${escapeHtml(ev.subtitle)} (${formatInr(ev.team_fee)})</option>`,
-        )
-        .join('');
-
-    let html = `<option value="">-- Choose one ${isPG ? 'NAISSANCE 2027' : 'permitted UG'} event --</option>`;
-    if (isPG && mgmt.length) {
-      html += `<optgroup label="Academic Events · PG Only · Days 1 &amp; 2">${renderOpts(mgmt)}</optgroup>`;
-    }
-    if (extra.length) {
-      html += `<optgroup label="Non-Academic Events · ${isPG ? 'UG &amp; PG' : 'UG Permitted'} · Day 1">${renderOpts(extra)}</optgroup>`;
-    }
-    select.innerHTML = html;
 
     if (el('hint-event')) {
       el('hint-event').textContent = isPG
-        ? 'PG students can choose from all 12 events (8 Academic + 4 Non-Academic). Use Contingent above to bundle the 8 Academic events.'
-        : 'UG students can register for the 4 Day 1 Non-Academic events below (Elevate, Resonance, Parallax, Mind Spark).';
+        ? 'Tap an event card below (8 Academic + 4 Non-Academic). Use Contingent above to bundle all 8 Academic events.'
+        : 'UG teams can select from the 4 Day 1 Non-Academic events below (Elevate, Resonance, Parallax, Mind Spark).';
     }
 
     const stillAllowed = currentVal && permitted.some((ev) => ev.id === currentVal);
     if (stillAllowed) {
-      select.value = currentVal;
+      input.value = currentVal;
       return false;
     }
-    select.value = '';
+    input.value = '';
     return Boolean(currentVal);
   };
 
@@ -675,6 +656,7 @@
       el('sum-specs-team').hidden = true;
       el('live-roster-heading').textContent = 'Selected Contingent Events';
       el('sum-fee-label').textContent = 'Package Total';
+      syncRegPocBar();
       setContingentStep(state.contingentStep);
       renderContingentEventsList();
       if (state.contingentStep === 2) renderContingentTeamRosters();
@@ -927,31 +909,28 @@
   };
 
   const syncRegPocBar = () => {
+    const barEl = el('reg-poc-bar');
     const labelEl = el('reg-poc-label');
     const listEl = el('reg-poc-list');
-    if (!labelEl || !listEl) return;
-
-    const studentCoordsHtml = `
-      <a href="tel:+917795054898" class="poc-chip"><strong>Darshan A S</strong> <small>Student Coordinator</small> <span>+91 77950 54898</span></a>
-      <a href="tel:+919731153170" class="poc-chip"><strong>Kavana S</strong> <small>Student Coordinator</small> <span>+91 97311 53170</span></a>`;
+    if (!barEl || !labelEl || !listEl) return;
 
     const mode = getRegistrationMode();
     const ev = mode === 'CONTINGENT' ? null : state.selectedEvent;
 
     if (!ev || !Array.isArray(ev.coordinators) || ev.coordinators.length === 0) {
-      labelEl.textContent = mode === 'CONTINGENT' ? 'Student Coordinators · Contingent Help' : 'Student Coordinators · Need help?';
-      listEl.innerHTML = studentCoordsHtml;
+      barEl.hidden = true;
+      listEl.innerHTML = '';
       return;
     }
 
-    labelEl.textContent = `${ev.name} Event POC & Student Coordinators`;
-    const evChips = ev.coordinators
+    barEl.hidden = false;
+    labelEl.textContent = `Event Coordinators · ${ev.name}`;
+    listEl.innerHTML = ev.coordinators
       .map(
         (c) =>
-          `<a href="tel:${escapeHtml(c.phone.replace(/\s+/g, ''))}" class="poc-chip poc-chip--event"><strong>${escapeHtml(c.name)}</strong> <small>${escapeHtml(ev.name)} POC</small> <span>${escapeHtml(c.phone)}</span></a>`,
+          `<a href="tel:${escapeHtml(c.phone.replace(/\s+/g, ''))}" class="poc-chip poc-chip--event"><strong>${escapeHtml(c.name)}</strong> <small>Event Coordinator</small> <span>${escapeHtml(c.phone)}</span></a>`,
       )
       .join('');
-    listEl.innerHTML = evChips + studentCoordsHtml;
   };
 
   const updateContingentSummary = () => {
@@ -1175,14 +1154,19 @@
       list.innerHTML = `<li class="hint">Add your squad in Step 03 to preview members &amp; Team Leader.</li>`;
       return;
     }
+    const isElevate = state.selectedEvent?.id === 'elevate';
     list.innerHTML = rows
       .map((row, idx) => {
-        const name = row.querySelector('.js-member-name')?.value?.trim() || `Member #${idx + 1}`;
+        const fallbackRole = isElevate ? (idx === 0 ? 'Team Leader' : 'Deputy Leader') : `Member #${idx + 1}`;
+        const name = row.querySelector('.js-member-name')?.value?.trim() || fallbackRole;
         const year = row.querySelector('.js-member-year')?.value || '';
-        const isLeader = idx === leaderIdx;
-        return `<li><span>${idx + 1}. <strong>${escapeHtml(name)}</strong>${
-          isLeader ? ' <span class="badge badge--extra" style="font-size:0.66rem;padding:0.12rem 0.45rem;">Leader</span>' : ''
-        }</span><span class="hint">${escapeHtml(year.split('/')[0].trim())}</span></li>`;
+        const isLeader = isElevate ? idx === 0 : idx === leaderIdx;
+        const roleBadge = isLeader
+          ? ' <span class="badge badge--extra" style="font-size:0.66rem;padding:0.12rem 0.45rem;">Leader</span>'
+          : isElevate && idx === 1
+            ? ' <span class="badge badge--fee" style="font-size:0.66rem;padding:0.12rem 0.45rem;">Deputy</span>'
+            : '';
+        return `<li><span>${idx + 1}. <strong>${escapeHtml(name)}</strong>${roleBadge}</span><span class="hint">${escapeHtml(year.split('/')[0].trim())}</span></li>`;
       })
       .join('');
   };
@@ -1269,9 +1253,12 @@
     const container = el('members-container');
     if (!container) return;
 
-    const currentLeader =
-      Number.parseInt(document.querySelector('input[name="leader_index"]:checked')?.value || '0', 10) || 0;
-    const leaderIdx = currentLeader < count ? currentLeader : 0;
+    const isElevate = state.selectedEvent?.id === 'elevate';
+    const rowCount = isElevate ? 2 : count;
+    const currentLeader = isElevate
+      ? 0
+      : Number.parseInt(document.querySelector('input[name="leader_index"]:checked')?.value || '0', 10) || 0;
+    const leaderIdx = currentLeader < rowCount ? currentLeader : 0;
     const deg = getRegistrationMode();
     const syncFirst = el('sync-member-one')?.checked;
     const contactNameVal = el('reg-name')?.value?.trim() || '';
@@ -1283,21 +1270,29 @@
         : ['1st Year UG', '2nd Year UG', '3rd Year UG', '4th Year UG'];
 
     let html = '';
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < rowCount; i++) {
       const saved = state.memberDrafts[i] || {};
       const valName = i === 0 && syncFirst && contactNameVal ? contactNameVal : saved.name || '';
       const valPhone = i === 0 && syncFirst && contactPhoneVal ? contactPhoneVal : saved.phone || '';
       const valYear = saved.college_year || yearOptions[0];
+      const badgeLabel = isElevate ? (i === 0 ? 'Leader' : 'Deputy') : `#${i + 1}`;
+      const nameLabel = isElevate ? (i === 0 ? 'Team Leader Name' : 'Deputy Leader Name') : 'Full Name';
+      const phoneLabel = isElevate ? (i === 0 ? 'Leader Phone' : 'Deputy Leader Phone') : 'Phone No.';
+      const roleCellHtml = isElevate
+        ? i === 0
+          ? `<label class="leader-pill" for="leader-radio-0"><input type="radio" id="leader-radio-0" name="leader_index" value="0" checked><span>Team Leader</span></label>`
+          : `<span class="leader-pill" style="cursor:default;opacity:0.88;"><span>Deputy Leader</span></span>`
+        : `<label class="leader-pill" for="leader-radio-${i}"><input type="radio" id="leader-radio-${i}" name="leader_index" value="${i}" ${i === leaderIdx ? 'checked' : ''}><span>Team Leader</span></label>`;
 
       html += `
       <div class="member-row" data-index="${i}">
-        <span class="member-badge">#${i + 1}</span>
+        <span class="member-badge">${escapeHtml(badgeLabel)}</span>
         <div class="field" style="margin-block-end:0;">
-          <label for="member-name-${i}">Full Name <span class="req" aria-hidden="true">*</span></label>
+          <label for="member-name-${i}">${escapeHtml(nameLabel)} <span class="req" aria-hidden="true">*</span></label>
           <input type="text" id="member-name-${i}" class="js-member-name" required minlength="2" maxlength="100" value="${escapeHtml(valName)}">
         </div>
         <div class="field" style="margin-block-end:0;">
-          <label for="member-phone-${i}">Phone No. <span class="req" aria-hidden="true">*</span></label>
+          <label for="member-phone-${i}">${escapeHtml(phoneLabel)} <span class="req" aria-hidden="true">*</span></label>
           <input type="tel" id="member-phone-${i}" class="js-member-phone" inputmode="tel" required pattern="[\\+\\d\\s\\-\\(\\)]{10,18}" placeholder="10-digit mobile" value="${escapeHtml(valPhone)}">
         </div>
         <div class="field" style="margin-block-end:0;">
@@ -1308,10 +1303,7 @@
               .join('')}
           </select>
         </div>
-        <label class="leader-pill" for="leader-radio-${i}">
-          <input type="radio" id="leader-radio-${i}" name="leader_index" value="${i}" ${i === leaderIdx ? 'checked' : ''}>
-          <span>Team Leader</span>
-        </label>
+        ${roleCellHtml}
       </div>`;
     }
 
@@ -1339,15 +1331,32 @@
     state.selectedEvent = ev;
 
     const countSelect = el('reg-member-count');
+    const countBox = countSelect?.closest('.member-count-box');
     const ruleHint = el('roster-rule-hint');
     const teamInput = el('reg-team-name');
 
     if (!ev) {
+      if (countBox) countBox.hidden = false;
       countSelect.innerHTML = '<option value="1">1</option>';
       countSelect.disabled = true;
-      ruleHint.textContent = 'Select an arena in Step 01 to configure squad slots.';
+      ruleHint.textContent = 'Select an event in Step 01 to configure squad details.';
       renderMemberRows(1);
+    } else if (ev.id === 'elevate') {
+      if (countBox) countBox.hidden = true;
+      countSelect.innerHTML = '<option value="2">2 (Leader &amp; Deputy Leader)</option>';
+      countSelect.disabled = true;
+      countSelect.value = '2';
+      ruleHint.textContent =
+        'ELEVATE teams perform with 4–6 members. Enter only your Team Name plus Team Leader and Deputy Leader contact details below.';
+      if (teamInput.dataset.autoSolo === 'true') {
+        teamInput.value = '';
+        delete teamInput.dataset.autoSolo;
+      }
+      el('reg-event')?.closest('.field')?.classList.remove('is-invalid');
+      el('err-event')?.classList.remove('is-visible');
+      renderMemberRows(2);
     } else {
+      if (countBox) countBox.hidden = false;
       let opts = '';
       for (let n = ev.min_members; n <= ev.max_members; n++) {
         opts += `<option value="${n}">${n} ${n === 1 ? 'Participant (Solo)' : 'Participants'}</option>`;
@@ -1370,6 +1379,8 @@
         teamInput.value = '';
         delete teamInput.dataset.autoSolo;
       }
+      el('reg-event')?.closest('.field')?.classList.remove('is-invalid');
+      el('err-event')?.classList.remove('is-visible');
       renderMemberRows(ev.min_members);
     }
 
@@ -1417,16 +1428,17 @@
     for (const s of [1, 2, 3]) {
       const pane = el(`wiz-step-${s}`);
       if (!pane) continue;
+      if (s === 1 && !el('reg-event')?.value) {
+        setWizardStep(1);
+        el('err-event')?.classList.add('is-visible');
+        el('reg-event')?.closest('.field')?.classList.add('is-invalid');
+        el('quick-arena-picker')?.querySelector('.arena-chip-btn')?.focus();
+        return 1;
+      }
       const controls = [...pane.querySelectorAll('input, select, textarea')];
       for (const c of controls) {
         if (!c.checkValidity()) {
           setWizardStep(s);
-          if (c === el('reg-event') && window.matchMedia?.('(max-width: 640px)').matches) {
-            el('err-event')?.classList.add('is-visible');
-            el('reg-event')?.closest('.field')?.classList.add('is-invalid');
-            el('quick-arena-picker')?.querySelector('.arena-chip-btn')?.focus();
-            return s;
-          }
           c.reportValidity?.();
           c.focus();
           return s;
@@ -1477,6 +1489,14 @@
     if (draftData.upi_qr_data_url) {
       el('upi-qr-wrapper').hidden = false;
       el('upi-qr-img').src = draftData.upi_qr_data_url;
+    } else if (Number(draftData.expected_amount) > 0) {
+      el('upi-qr-wrapper').hidden = false;
+      fetch(`/api/public/upi-qr?amount=${encodeURIComponent(draftData.expected_amount)}&note=${encodeURIComponent(draftData.ref_id)}`)
+        .then((r) => r.json())
+        .then((qrRes) => {
+          if (qrRes?.ok && qrRes.qrDataUrl) el('upi-qr-img').src = qrRes.qrDataUrl;
+        })
+        .catch(() => {});
     } else {
       el('upi-qr-wrapper').hidden = true;
     }
@@ -2035,6 +2055,8 @@
     const params = new URLSearchParams(window.location.search);
     const mode = params.get('mode')?.toUpperCase();
     const eventId = params.get('event');
+    const ugCard = el('deg-ug')?.closest('.radio-card');
+    const modeHint = document.querySelector('.mode-intro-hint');
 
     if (mode === 'CONTINGENT' && el('deg-contingent')) {
       el('deg-contingent').checked = true;
@@ -2044,16 +2066,106 @@
       el('deg-pg').checked = true;
     }
 
+    let lockedAcademicOnly = false;
     if (eventId) {
       const ev = state.events.find((x) => x.id === eventId);
       if (ev && !(mode === 'UG' && ev.eligibility === 'PG')) {
-        if (ev.eligibility === 'PG' && el('deg-pg')) el('deg-pg').checked = true;
+        if (ev.eligibility === 'PG') {
+          if (el('deg-pg')) el('deg-pg').checked = true;
+          lockedAcademicOnly = true;
+        }
         renderEventSelectDropdown();
         if (el('reg-event')) el('reg-event').value = ev.id;
         handleEventSelectionChange();
       }
     }
+
+    if (ugCard) ugCard.hidden = lockedAcademicOnly;
+    if (modeHint && lockedAcademicOnly) {
+      modeHint.innerHTML =
+        'This is a Postgraduate Academic event. Choose <strong>PG</strong> to register this team or <strong>Contingent</strong> to bundle all 8 Academic events.';
+    }
     syncModeUI();
+  };
+
+  const initBrochureViewer = () => {
+    const canvas = el('brochure-canvas');
+    if (!canvas) return;
+    const prevBtn = el('brochure-prev');
+    const nextBtn = el('brochure-next');
+    const labelEl = el('brochure-page-label');
+    const fallbackEl = el('brochure-fallback');
+    const statusEl = el('brochure-status-msg');
+    let tries = 0;
+
+    const startLoad = () => {
+      const pdfjs = window.pdfjsLib;
+      if (!pdfjs) {
+        tries += 1;
+        if (tries < 15) {
+          setTimeout(startLoad, 250);
+          return;
+        }
+        if (statusEl) {
+          statusEl.textContent = 'Inline viewer unavailable on this network. Open or download the full 12-page PDF below.';
+        }
+        return;
+      }
+      pdfjs.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+      let pdfDoc = null;
+      let pageNum = 1;
+      let rendering = false;
+
+      const renderPage = async (num) => {
+        if (!pdfDoc || rendering || num < 1 || num > pdfDoc.numPages) return;
+        rendering = true;
+        try {
+          const page = await pdfDoc.getPage(num);
+          pageNum = num;
+          const stageWidth = Math.max(280, Math.min(820, (canvas.parentElement?.clientWidth || 760) - 36));
+          const unscaled = page.getViewport({ scale: 1 });
+          const cssScale = stageWidth / unscaled.width;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const viewport = page.getViewport({ scale: cssScale * dpr });
+
+          canvas.width = Math.floor(viewport.width);
+          canvas.height = Math.floor(viewport.height);
+          canvas.style.width = `${Math.floor(unscaled.width * cssScale)}px`;
+          canvas.style.height = `${Math.floor(unscaled.height * cssScale)}px`;
+
+          const ctx = canvas.getContext('2d');
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          canvas.hidden = false;
+          if (fallbackEl) fallbackEl.hidden = true;
+          if (labelEl) labelEl.textContent = `Page ${pageNum} / ${pdfDoc.numPages}`;
+          if (prevBtn) prevBtn.disabled = pageNum <= 1;
+          if (nextBtn) nextBtn.disabled = pageNum >= pdfDoc.numPages;
+        } finally {
+          rendering = false;
+        }
+      };
+
+      pdfjs
+        .getDocument('assets/naissance-2027-brochure.pdf')
+        .promise.then((doc) => {
+          pdfDoc = doc;
+          renderPage(1);
+        })
+        .catch(() => {
+          if (statusEl) statusEl.textContent = 'Use the buttons below to open or download the 12-page brochure PDF.';
+        });
+
+      prevBtn?.addEventListener('click', () => {
+        if (pdfDoc && pageNum > 1) renderPage(pageNum - 1);
+      });
+      nextBtn?.addEventListener('click', () => {
+        if (pdfDoc && pageNum < pdfDoc.numPages) renderPage(pageNum + 1);
+      });
+    };
+
+    startLoad();
   };
 
   const refreshBootstrap = async () => {
@@ -2091,6 +2203,7 @@
     initCountdown();
     initCampusSlider();
     initAccessibleValidation();
+    initBrochureViewer();
     initEventDialog();
     initWizardHandlers();
 

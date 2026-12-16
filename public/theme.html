@@ -29,7 +29,7 @@
           <img src="assets/sdmimd-logo-dark.png" alt="SDMIMD Mysuru" width="1000" height="384" class="brand-logo brand-logo--dark">
         </span>
         <span class="brand-divider" aria-hidden="true"></span>
-        <img src="assets/naissance-logo-crest.png" alt="NAISSANCE 2027 Phoenix Logo" width="256" height="256" class="brand-crest">
+        <img src="assets/naissance-logo-clean.png" alt="NAISSANCE 2027 Phoenix Logo" width="950" height="556" class="brand-crest">
         <span class="brand-text">
           <span class="brand-title">NAISSANCE 2027</span>
           <span class="brand-sub">the IGNITE: Beyond Business</span>
@@ -223,21 +223,26 @@
           </div>
         </div>
 
-        <div class="brochure-shell">
-          <iframe
-            src="assets/naissance-2027-brochure.pdf#view=FitH"
-            title="NAISSANCE 2027 Official Fest Brochure PDF"
-            class="brochure-frame"
-            loading="lazy"
-          ></iframe>
-          <div class="brochure-mobile-card">
-            <img src="assets/naissance-phoenix-logo.jpg" alt="NAISSANCE 2027 Official Brochure Cover" width="640" height="360">
-            <div>
-              <h3>NAISSANCE 2027 — Official Fest Brochure (PDF)</h3>
-              <p class="hint">Complete 12-page fest handbook with event rules, prize details, campus map, and coordinator numbers.</p>
-              <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-block-start:0.85rem;">
-                <a href="assets/naissance-2027-brochure.pdf" download="NAISSANCE-2027-Official-Brochure.pdf" class="btn btn-fire">Download PDF (1.8 MB) ↓</a>
-                <a href="assets/naissance-2027-brochure.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">View in Browser ↗</a>
+        <div class="brochure-shell" id="brochure-viewer-shell">
+          <div class="brochure-toolbar">
+            <div class="brochure-pager">
+              <button type="button" id="brochure-prev" class="btn btn-secondary btn-tiny" disabled>← Prev</button>
+              <span id="brochure-page-label" class="brochure-page-indicator">Page 1 / 12</span>
+              <button type="button" id="brochure-next" class="btn btn-secondary btn-tiny">Next →</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
+              <a href="assets/naissance-2027-brochure.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-tiny">Open Full PDF ↗</a>
+              <a href="assets/naissance-2027-brochure.pdf" download="NAISSANCE-2027-Official-Brochure.pdf" class="btn btn-fire btn-tiny">Download PDF ↓</a>
+            </div>
+          </div>
+          <div class="brochure-stage">
+            <canvas id="brochure-canvas" class="brochure-canvas" hidden></canvas>
+            <div id="brochure-fallback" class="brochure-fallback">
+              <img src="assets/naissance-phoenix-logo.jpg" alt="NAISSANCE 2027 Brochure Cover" width="640" height="360" style="border-radius:var(--radius-md);inline-size:100%;height:auto;">
+              <p id="brochure-status-msg" style="margin:0;color:#e2d4c7;font-size:0.9rem;">Loading 12-page official brochure preview…</p>
+              <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:0.6rem;">
+                <a href="assets/naissance-2027-brochure.pdf" download="NAISSANCE-2027-Official-Brochure.pdf" class="btn btn-fire">Download Brochure PDF (1.8 MB) ↓</a>
+                <a href="assets/naissance-2027-brochure.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Open PDF in New Tab ↗</a>
               </div>
             </div>
           </div>
@@ -249,7 +254,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-brand-row">
-        <img src="assets/naissance-logo-crest.png" alt="NAISSANCE 2027" width="256" height="256" class="footer-crest">
+        <img src="assets/naissance-logo-clean.png" alt="NAISSANCE 2027" width="950" height="556" class="footer-crest">
         <div>
           <p><strong>NAISSANCE 2027 — the IGNITE: Beyond Business</strong> · SDMIMD, Mysuru</p>
           <p class="footer-meta">5th – 6th February 2027 · Reporting 8:30 AM · <a href="/track">Check Registration Status</a></p>
@@ -258,6 +263,7 @@
     </div>
   </footer>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
   <script src="vendor/gsap/gsap.min.js" defer></script>
   <script src="vendor/gsap/ScrollTrigger.min.js" defer></script>
   <script src="app.js" defer></script>

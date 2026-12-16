@@ -29,7 +29,7 @@
           <img src="assets/sdmimd-logo-dark.png" alt="SDMIMD Mysuru" width="1000" height="384" class="brand-logo brand-logo--dark">
         </span>
         <span class="brand-divider" aria-hidden="true"></span>
-        <img src="assets/naissance-logo-crest.png" alt="NAISSANCE 2027 Phoenix Logo" width="256" height="256" class="brand-crest">
+        <img src="assets/naissance-logo-clean.png" alt="NAISSANCE 2027 Phoenix Logo" width="950" height="556" class="brand-crest">
         <span class="brand-text">
           <span class="brand-title">NAISSANCE 2027</span>
           <span class="brand-sub">the IGNITE: Beyond Business</span>
@@ -89,7 +89,7 @@
           <aside class="dossier-preview" aria-label="Registration Summary">
             <div class="dossier-head">
               <div style="display:flex;align-items:center;gap:0.45rem;">
-                <img src="assets/naissance-logo-crest.png" alt="NAISSANCE 2027" width="256" height="256" style="inline-size:28px;block-size:28px;border-radius:50%;">
+                <img src="assets/naissance-logo-clean.png" alt="NAISSANCE 2027" width="950" height="556" style="block-size:30px;inline-size:auto;">
                 <img src="assets/sdmimd-logo-dark.png" alt="SDMIMD" width="1000" height="384" class="dossier-sdm-logo dossier-sdm-logo--dark">
                 <img src="assets/sdmimd-logo.png" alt="SDMIMD" width="1000" height="384" class="dossier-sdm-logo dossier-sdm-logo--light">
               </div>
@@ -161,15 +161,12 @@
               <strong id="mob-pill-fee" style="font-family:var(--font-mono);font-size:1.15rem;color:var(--accent);flex-shrink:0;">₹0</strong>
             </div>
 
-            <!-- INSTANT TOP POC / STUDENT COORDINATOR BAR (ALWAYS ACCESSIBLE WITHOUT SCROLLING) -->
-            <div class="reg-poc-bar" id="reg-poc-bar" aria-label="Quick help contacts while registering">
+            <!-- INSTANT TOP EVENT COORDINATORS BAR (DISPLAYS SELECTED EVENT POC ONLY) -->
+            <div class="reg-poc-bar" id="reg-poc-bar" hidden aria-label="Event coordinators">
               <div class="reg-poc-head">
-                <span class="reg-poc-badge" id="reg-poc-label">Student Coordinators · Need help?</span>
+                <span class="reg-poc-badge" id="reg-poc-label">Event Coordinators</span>
               </div>
-              <div class="reg-poc-chips" id="reg-poc-list">
-                <a href="tel:+917795054898" class="poc-chip"><strong>Darshan A S</strong> <span>+91 77950 54898</span></a>
-                <a href="tel:+919731153170" class="poc-chip"><strong>Kavana S</strong> <span>+91 97311 53170</span></a>
-              </div>
+              <div class="reg-poc-chips" id="reg-poc-list"></div>
             </div>
 
             <!-- 3-WAY MODE SELECTOR: PG · UG · CONTINGENT -->
@@ -214,15 +211,13 @@
 
                 <!-- STEP 1: ARENA -->
                 <div id="wiz-step-1" class="wiz-pane">
-                  <h2 id="wiz-title" class="wizard-heading" tabindex="-1">Step 1 · Choose Arena</h2>
+                  <h2 id="wiz-title" class="wizard-heading" tabindex="-1">Step 1 · Select Event</h2>
 
                   <div class="field arena-select-field">
-                    <label for="reg-event">Select One NAISSANCE 2027 Arena <span class="req" aria-hidden="true">*</span></label>
-                    <span id="hint-event" class="hint">All 12 arenas are open to PG students (1 arena per student). Use Contingent above to bundle all 12.</span>
-                    <select id="reg-event" name="event_id" required aria-describedby="hint-event" data-error="err-event">
-                      <option value="">-- Choose an arena --</option>
-                    </select>
-                    <div id="err-event" class="error-msg">Please select an arena to participate in.</div>
+                    <span style="font-weight:700;font-size:0.9rem;">Choose Your Event <span class="req" aria-hidden="true">*</span></span>
+                    <span id="hint-event" class="hint">Select one event below. PG participants can choose across all 12 arenas; UG is open for Day 1 Non-Academic events.</span>
+                    <input type="hidden" id="reg-event" name="event_id" value="">
+                    <div id="err-event" class="error-msg">Please select an event below to continue.</div>
                   </div>
 
                   <div class="quick-arena-picker" id="quick-arena-picker" aria-label="Arena card selector"></div>
@@ -576,42 +571,12 @@
         </div>
       </div>
     </section>
-
-    <!-- STUDENT COORDINATORS (BELOW REGISTRATION FORM) -->
-    <section class="section section-tight priority-enquiry-band" aria-label="Student Coordinators">
-      <div class="container priority-enquiry-shell">
-        <div>
-          <p class="section-kicker">Student Coordinators</p>
-          <p style="margin:0;color:var(--ink-700);font-size:0.95rem;">
-            Questions about event rules, PG college contingents, or UPI confirmation? Call or message our student coordinators:
-          </p>
-        </div>
-        <div class="enquiry-cards-grid">
-          <div class="enquiry-person-card">
-            <span>Student Coordinator</span>
-            <strong>Darshan A S</strong>
-            <div class="enquiry-actions">
-              <a href="tel:+917795054898" class="btn-tiny">+91 77950 54898</a>
-              <a href="https://wa.me/917795054898" target="_blank" rel="noopener noreferrer" class="btn-tiny">WhatsApp</a>
-            </div>
-          </div>
-          <div class="enquiry-person-card">
-            <span>Student Coordinator</span>
-            <strong>Kavana S</strong>
-            <div class="enquiry-actions">
-              <a href="tel:+919731153170" class="btn-tiny">+91 97311 53170</a>
-              <a href="https://wa.me/919731153170" target="_blank" rel="noopener noreferrer" class="btn-tiny">WhatsApp</a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-brand-row">
-        <img src="assets/naissance-logo-crest.png" alt="NAISSANCE 2027" width="256" height="256" class="footer-crest">
+        <img src="assets/naissance-logo-clean.png" alt="NAISSANCE 2027" width="950" height="556" class="footer-crest">
         <div>
           <p><strong>NAISSANCE 2027 — the IGNITE: Beyond Business</strong> · SDMIMD, Mysuru</p>
           <p class="footer-meta">5th – 6th February 2027 · Reporting 8:30 AM · <a href="/track">Check Registration Status</a></p>
