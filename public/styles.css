@@ -1274,7 +1274,7 @@ code {
 
 @media (max-width: 980px) {
   .register-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .wizard-card {
     order: -1;
@@ -3166,6 +3166,9 @@ dialog::backdrop {
   }
   .wizard-card {
     padding: 0.9rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-x: hidden;
   }
   .contingent-event-row {
     padding: 0.68rem 0.75rem;
@@ -3219,6 +3222,8 @@ dialog::backdrop {
 }
 
 .reg-poc-bar {
+  inline-size: 100%;
+  min-inline-size: 0;
   margin-block-end: 1rem;
   padding: 0.72rem 0.88rem;
   border-radius: var(--radius-md);
@@ -3240,13 +3245,16 @@ dialog::backdrop {
 .reg-poc-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 0.4rem;
+  min-inline-size: 0;
 }
 
 .poc-chip {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.25rem 0.4rem;
+  max-inline-size: 100%;
   padding: 0.34rem 0.65rem;
   border-radius: 999px;
   background: var(--bg-surface);
