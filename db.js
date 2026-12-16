@@ -13,7 +13,7 @@ export const SEED_EVENTS = [
     subtitle: 'Best Manager',
     category: 'management',
     eligibility: 'PG',
-    day_label: 'Days 1 & 2 · 5–6 Feb 2027',
+    day_label: '5–6 Feb 2027',
     tagline: 'The heat of competition. The fire of leadership.',
     description:
       'In the world of business, opportunities are sparks, competition is the flame, and every decision determines whether an idea burns bright or fades away. IGNIS brings aspiring managers into an arena where instinct meets intelligence, ambition meets uncertainty, and strategy is tested in the heat of competition. From igniting unconventional ventures and capturing market opportunities to navigating crises and protecting profitability, participants must adapt, outmanoeuvre challenges and make every decision count.',
@@ -40,7 +40,7 @@ export const SEED_EVENTS = [
     subtitle: 'Best Management Team',
     category: 'management',
     eligibility: 'PG',
-    day_label: 'Days 1 & 2 · 5–6 Feb 2027',
+    day_label: '5–6 Feb 2027',
     tagline: 'Synergy Under Uncertainty',
     description:
       "BEYOND PARADIGM is Naissance's flagship Best Management Team arena, built for future executives ready to look past balance sheets and redefine what business can become. Thrown into high-pressure boardroom simulations where profit collides with purpose and precedent disappears, your team will be pushed to the limit: think with razor-sharp clarity under ambiguity, innovate bold yet workable breakthroughs, and lead as one with unshakeable ethical conviction.",
@@ -68,7 +68,7 @@ export const SEED_EVENTS = [
     subtitle: 'Business Plan',
     category: 'management',
     eligibility: 'PG',
-    day_label: 'Days 1 & 2 · 5–6 Feb 2027',
+    day_label: '5–6 Feb 2027',
     tagline: 'Think Big. Build Bold. Make It Happen.',
     description:
       'Step into Venture Verse where big thinkers and future founders go head-to-head to turn ideas into businesses that could shake things up! Challenge assumptions, solve real problems, make your strategy count, and convince the world why your venture deserves to exist. No playing safe. No thinking small. Just ambition, innovation and the courage to build beyond business as usual.',
@@ -95,7 +95,7 @@ export const SEED_EVENTS = [
     subtitle: 'Finance',
     category: 'management',
     eligibility: 'PG',
-    day_label: 'Days 1 & 2 · 5–6 Feb 2027',
+    day_label: '5–6 Feb 2027',
     tagline: 'Where Wealth Wears the Crown',
     description:
       'Enter Aureon, a golden empire where capital is power, every decision carries weight and only the sharpest minds earn the right to rule. Every round tests participants under pressure, the way fire tests gold—from decoding financial statements and valuing enterprises to riding out market shocks and making high-stakes investment calls. Think like an investor, act like a strategist and lead like a sovereign.',
@@ -122,7 +122,7 @@ export const SEED_EVENTS = [
     subtitle: 'Marketing',
     category: 'management',
     eligibility: 'PG',
-    day_label: 'Days 1 & 2 · 5–6 Feb 2027',
+    day_label: '5–6 Feb 2027',
     tagline: 'Beyond the Obvious',
     description:
       'Step beyond conventional thinking and enter The Ascension: Beyond the Obvious, where creativity meets strategy and bold ideas shape the future of marketing. From decoding consumer behaviour and building compelling brand strategies to tackling real-world marketing challenges, every round tests clarity of thought, creative problem-solving and decisive choices under uncertainty.',
@@ -149,7 +149,7 @@ export const SEED_EVENTS = [
     subtitle: 'Human Resources',
     category: 'management',
     eligibility: 'PG',
-    day_label: 'Days 1 & 2 · 5–6 Feb 2027',
+    day_label: '5–6 Feb 2027',
     tagline: 'The Rise of the Syndicate',
     description:
       'Inspired by the power of a single spark, INFERNUS invites you on an extraordinary journey of transformation, leadership and organisational excellence. Navigate the challenges of recruitment, talent management, teamwork and organisational development. Overcome unexpected obstacles, make critical decisions and transform individual potential into collective power.',
@@ -176,7 +176,7 @@ export const SEED_EVENTS = [
     subtitle: 'Business Analytics',
     category: 'management',
     eligibility: 'PG',
-    day_label: 'Days 1 & 2 · 5–6 Feb 2027',
+    day_label: '5–6 Feb 2027',
     tagline: 'Will you follow the system, or will you be the glitch that changes it?',
     description:
       'Imagine a world where businesses run on patterns, decisions are driven by data, and success depends on knowing what lies ahead—until the system breaks. At GLITCHX, navigate uncertainty, uncover hidden insights and transform complex data into innovative solutions. Not just analysing numbers, but questioning assumptions and creating value beyond the obvious.',
@@ -203,7 +203,7 @@ export const SEED_EVENTS = [
     subtitle: 'Business Quiz',
     category: 'management',
     eligibility: 'PG',
-    day_label: 'Days 1 & 2 · 5–6 Feb 2027',
+    day_label: '5–6 Feb 2027',
     tagline: 'Purpose, Foresight & Corporate Intelligence',
     description:
       "The anchor was raised, the uncharted waters were crossed, and the pack once hunted purely for conquest. In The Wolf's Redemption, the hunt evolves into a quest for purpose, foresight, and responsible enterprise. From rigorous preliminary screening to high-stakes live stage rounds, confront complex market dilemmas, ethical crossroads, and rapid-fire strategic challenges.",
@@ -230,7 +230,7 @@ export const SEED_EVENTS = [
     subtitle: 'Group Dance',
     category: 'extracurricular',
     eligibility: 'UG_PG',
-    day_label: 'Day 1 Only · 5 Feb 2027',
+    day_label: '5 Feb 2027',
     tagline: 'Beyond the Beat',
     description:
       'More than just a dance competition, ELEVATE celebrates the ability to inspire, innovate and lead through artistic expression. With every beat and movement, participants push creative boundaries, demonstrating how passion, teamwork and imagination can create extraordinary experiences.',
@@ -249,7 +249,7 @@ export const SEED_EVENTS = [
     max_slots: 35,
     is_open: 1,
     sort_order: 9,
-    notes: '4–6 performing members (submit Team Name, Team Leader & Deputy Leader contacts) · Open to UG & PG · Day 1.',
+    notes: '4–6 performing members (submit Team Name, Team Leader & Deputy Leader contacts) · Open to UG & PG · Held on 5th Feb 2027.',
   },
   {
     id: 'resonance',
@@ -257,7 +257,7 @@ export const SEED_EVENTS = [
     subtitle: 'Solo / Duet Singing',
     category: 'extracurricular',
     eligibility: 'UG_PG',
-    day_label: 'Day 1 Only · 5 Feb 2027',
+    day_label: '5 Feb 2027',
     tagline: 'The Power of Voices',
     description:
       'Music has the power to connect people, challenge perspectives and inspire change. RESONANCE provides a platform for participants to express their creativity through the power of singing, reminding us that meaningful impact begins when different voices come together with one purpose.',
@@ -276,7 +276,7 @@ export const SEED_EVENTS = [
     max_slots: 50,
     is_open: 1,
     sort_order: 10,
-    notes: '1 (Solo) or 2 (Duet) participants · Open to UG & PG students · Conducted on Day 1.',
+    notes: '1 (Solo) or 2 (Duet) participants · Open to UG & PG students · Held on 5th Feb 2027.',
   },
   {
     id: 'parallax',
@@ -284,7 +284,7 @@ export const SEED_EVENTS = [
     subtitle: 'Photography',
     category: 'extracurricular',
     eligibility: 'UG_PG',
-    day_label: 'Day 1 Only · 5 Feb 2027',
+    day_label: '5 Feb 2027',
     tagline: 'The world changes when you change the angle.',
     description:
       "PARALLAX is an invitation to look beyond the obvious, challenge conventional thinking and capture stories that redefine how we see the world. Freeze moments that reflect innovation, bold ideas, responsible leadership, and meaningful change. Don't just capture a moment—change the way the world sees it.",
@@ -303,7 +303,7 @@ export const SEED_EVENTS = [
     max_slots: 60,
     is_open: 1,
     sort_order: 11,
-    notes: 'Solo event (1 participant) · Open to UG & PG students · Conducted on Day 1.',
+    notes: 'Solo event (1 participant) · Open to UG & PG students · Held on 5th Feb 2027.',
   },
   {
     id: 'mind-spark',
@@ -311,7 +311,7 @@ export const SEED_EVENTS = [
     subtitle: 'Chess',
     category: 'extracurricular',
     eligibility: 'UG_PG',
-    day_label: 'Day 1 Only · 5 Feb 2027',
+    day_label: '5 Feb 2027',
     tagline: '64 Squares Beyond the Obvious',
     description:
       'Mind Spark turns the chessboard into an arena where ideas are tested and sparks become strategy. Players must read the board, question assumptions, and decide under uncertainty—turning insight into original, workable strategies, adapting when the position shifts, and holding nerve when the clock runs low.',
@@ -330,7 +330,7 @@ export const SEED_EVENTS = [
     max_slots: 80,
     is_open: 1,
     sort_order: 12,
-    notes: 'Individual event (editable in Admin) · Open to UG & PG students · Conducted on Day 1.',
+    notes: 'Individual event (editable in Admin) · Open to UG & PG students · Held on 5th Feb 2027.',
   },
 ];
 

@@ -469,7 +469,7 @@
     const isMgmt = ev.category === 'management';
     el('dlg-banner-img').src = eventBannerPath(ev.id);
     el('dlg-banner-img').alt = `${ev.name} — ${ev.subtitle}`;
-    el('dlg-badge').textContent = isMgmt ? 'Academic · PG Only' : 'Non-Academic · UG & PG · Day 1';
+    el('dlg-badge').textContent = isMgmt ? 'Academic · PG Only' : 'Non-Academic · UG & PG · 5 Feb 2027';
     el('dlg-title').textContent = `${ev.name} — ${ev.subtitle}`;
     el('dlg-tagline').textContent = ev.tagline;
     el('dlg-description').textContent = ev.description;
@@ -630,7 +630,7 @@
     if (el('hint-event')) {
       el('hint-event').textContent = isPG
         ? 'Tap an event card below (8 Academic + 4 Non-Academic). Use Contingent above to bundle all 8 Academic events.'
-        : 'UG teams can select from the 4 Day 1 Non-Academic events below (Elevate, Resonance, Parallax, Mind Spark).';
+        : 'UG teams can choose from the Non-Academic events on 5th Feb 2027 below (Elevate, Resonance, Parallax, Mind Spark).';
     }
 
     const stillAllowed = currentVal && permitted.some((ev) => ev.id === currentVal);
@@ -1106,9 +1106,9 @@
     const extra = visibleEvents.filter((ev) => ev.category === 'extracurricular');
 
     container.innerHTML = isPG
-      ? renderGroup('Academic Events · Days 1 & 2 (PG Only)', mgmt) +
-        renderGroup('Non-Academic Events · Day 1 (UG & PG)', extra)
-      : renderGroup('Non-Academic Events · Day 1 (UG Permitted)', extra);
+      ? renderGroup('Academic Events · 5–6 Feb 2027 (PG Only)', mgmt) +
+        renderGroup('Non-Academic Events · 5 Feb 2027 (UG & PG)', extra)
+      : renderGroup('Non-Academic Events · 5 Feb 2027 (UG Eligible)', extra);
 
     container.dataset.mode = deg;
     container.dataset.count = String(visibleEvents.length);

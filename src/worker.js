@@ -562,7 +562,7 @@ function buildConfirmationHtml({ registration, members, settings, hasInlineQr = 
         <div style="margin-top:18px;padding:14px 16px;background:#1a1215;border-left:3px solid #f97316;border-radius:6px;font-size:13px;color:#d6c7b4;line-height:1.55;">
           <strong style="color:#ffffff;">Welcome &amp; Reporting Guidelines:</strong><br/>
           • Report by <strong>${escapeHtml(settings.reporting_time)}</strong> (${escapeHtml(settings.fest_dates)}) with <strong>valid College ID cards</strong>.<br/>
-          • <strong>Formal business attire</strong> is mandatory throughout the fest (Extra-Curricular events take place on Day 1 — 5 Feb 2027).<br/>
+          • <strong>Formal business attire</strong> is mandatory throughout the fest (Extra-Curricular events take place on 5th Feb 2027).<br/>
           • Carry your own <strong>laptops, chargers &amp; USB drives</strong> (except Extra-Curricular-only participants).<br/>
           • <strong>Breakfast, lunch, food coupons &amp; participation certificates</strong> are provided; off-campus accommodation can be coordinated via our team.<br/>
           • One event per student rule applies &amp; registration fees are non-refundable.<br/>
