@@ -145,7 +145,7 @@ function getContingentPricingConfig() {
     early_bird_deadline: '2027-01-15',
     is_early_bird: isEarlyBird,
     current_package_fee: packageFee,
-    total_events_required: 12,
+    total_events_required: 8,
   };
 }
 
@@ -404,6 +404,12 @@ export function createAppServer(options = {}) {
           const evRow = db.prepare('SELECT * FROM events WHERE id = ?').get(evId);
           if (!evRow) return sendJson(res, 404, { ok: false, error: `Unknown arena "${evId}".` });
           const ev = formatEventRow(evRow, db);
+          if (ev.category !== 'management' || ev.eligibility !== 'PG') {
+            return sendJson(res, 400, {
+              ok: false,
+              error: `${ev.name} is a Non-Academic event. PG Contingent covers only the 8 Academic events; please register separately for Non-Academic events.`,
+            });
+          }
           if (!ev.is_open) return sendJson(res, 400, { ok: false, error: `Registrations for ${ev.name} are closed.` });
           if (ev.slots_remaining < teamCount) {
             return sendJson(res, 400, { ok: false, error: `Only ${ev.slots_remaining} slot(s) remaining in ${ev.name}.` });
@@ -477,7 +483,7 @@ export function createAppServer(options = {}) {
         const packagePayable = isAllEvents ? pricingCfg.current_package_fee : standardTotal;
 
         const totalMembersCount = contingentMembers.length || totalTeams;
-        const summaryName = `CONTINGENT (${resolvedItems.length}/12 Arenas · ${totalTeams} Team${totalTeams > 1 ? 's' : ''}): ${resolvedItems
+        const summaryName = `CONTINGENT (${resolvedItems.length}/8 Academic · ${totalTeams} Team${totalTeams > 1 ? 's' : ''}): ${resolvedItems
           .map((x) => `${x.event_name} ×${x.team_count}`)
           .join(', ')}`.slice(0, 220);
 

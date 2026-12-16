@@ -55,7 +55,7 @@ export const SEED_EVENTS = [
     coordinators: [
       { name: 'Ananya Shanbag', phone: '+91 9480176063' },
       { name: 'Aman Singh', phone: '+91 7307947872' },
-      { name: 'Aditi Joshi', phone: '+91 8420089964' },
+      { name: 'Aditi Joshi', phone: '+91 82170 60175' },
     ],
     max_slots: 50,
     is_open: 1,
@@ -157,10 +157,10 @@ export const SEED_EVENTS = [
     max_members: 2,
     team_fee: 800,
     prize_winner: 16000,
-    prize_runner: 13000,
-    prize_second_runner: 11000,
+    prize_runner: 12000,
+    prize_second_runner: 8000,
     prize_third_runner: 0,
-    prize_summary: '₹16,000 Winner · ₹13,000 Runner · ₹11,000 2nd Runner',
+    prize_summary: '₹16,000 Winner · ₹12,000 Runner · ₹8,000 2nd Runner',
     coordinators: [
       { name: 'Utkarsh', phone: '+91 60020 70942' },
       { name: 'Kushal M', phone: '+91 9036727962' },
@@ -283,7 +283,7 @@ export const SEED_EVENTS = [
     description:
       "PARALLAX is an invitation to look beyond the obvious, challenge conventional thinking and capture stories that redefine how we see the world. Freeze moments that reflect innovation, bold ideas, responsible leadership, and meaningful change. Don't just capture a moment—change the way the world sees it.",
     min_members: 1,
-    max_members: 2,
+    max_members: 1,
     team_fee: 500,
     prize_winner: 9000,
     prize_runner: 6000,
@@ -297,7 +297,7 @@ export const SEED_EVENTS = [
     max_slots: 60,
     is_open: 1,
     sort_order: 11,
-    notes: '1–2 participants (editable in Admin) · Open to UG & PG students · Conducted on Day 1.',
+    notes: 'Solo event (1 participant) · Open to UG & PG students · Conducted on Day 1.',
   },
   {
     id: 'mind-spark',

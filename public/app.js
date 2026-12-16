@@ -469,14 +469,14 @@
     const isMgmt = ev.category === 'management';
     el('dlg-banner-img').src = eventBannerPath(ev.id);
     el('dlg-banner-img').alt = `${ev.name} — ${ev.subtitle}`;
-    el('dlg-badge').textContent = isMgmt ? 'Management Arena · PG Exclusive' : 'Extra-Curricular Arena · UG & PG · Day 1';
+    el('dlg-badge').textContent = isMgmt ? 'Academic · PG Only' : 'Non-Academic · UG & PG · Day 1';
     el('dlg-title').textContent = `${ev.name} — ${ev.subtitle}`;
     el('dlg-tagline').textContent = ev.tagline;
     el('dlg-description').textContent = ev.description;
     el('dlg-team-size').textContent =
       ev.min_members === ev.max_members
         ? ev.min_members === 1
-          ? 'Individual (1)'
+          ? 'Solo (1 Participant)'
           : `${ev.min_members} Participants`
         : `${ev.min_members}–${ev.max_members} Participants`;
     el('dlg-fee').textContent = `${formatInr(ev.team_fee)} / team`;
@@ -540,7 +540,7 @@
         const teamLabel =
           ev.min_members === ev.max_members
             ? ev.min_members === 1
-              ? 'Individual (1)'
+              ? 'Solo (1)'
               : `${ev.min_members} Members`
             : `${ev.min_members}–${ev.max_members} Members`;
         const closed = !ev.is_open;
@@ -551,7 +551,7 @@
             <img src="${eventBannerPath(ev.id)}" alt="" width="640" height="360" loading="lazy" class="card-art-img">
             <div class="card-art-scrim"></div>
             <span class="badge ${isMgmt ? 'badge--mgmt' : 'badge--extra'}">
-              ${isMgmt ? 'PG · Management' : 'UG & PG · Day 1'}
+              ${isMgmt ? 'PG · Academic' : 'UG & PG · Non-Academic'}
             </span>
             <span class="badge badge--fee">${formatInr(ev.team_fee)} / team</span>
           </div>
@@ -591,8 +591,18 @@
       });
     }
 
+    grid.querySelectorAll('.event-card').forEach((card) =>
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.js-pick-event')) return;
+        openEventDialog(card.dataset.eventId);
+      }),
+    );
+
     grid.querySelectorAll('.js-view-event').forEach((btn) =>
-      btn.addEventListener('click', () => openEventDialog(btn.dataset.eventId)),
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openEventDialog(btn.dataset.eventId);
+      }),
     );
 
     grid.querySelectorAll('.js-pick-event').forEach((btn) =>
@@ -627,19 +637,19 @@
         )
         .join('');
 
-    let html = `<option value="">-- Choose one ${isPG ? 'NAISSANCE 2027' : 'permitted UG'} arena --</option>`;
+    let html = `<option value="">-- Choose one ${isPG ? 'NAISSANCE 2027' : 'permitted UG'} event --</option>`;
     if (isPG && mgmt.length) {
-      html += `<optgroup label="Management Events (PG Exclusive · Days 1 &amp; 2)">${renderOpts(mgmt)}</optgroup>`;
+      html += `<optgroup label="Academic Events · PG Only · Days 1 &amp; 2">${renderOpts(mgmt)}</optgroup>`;
     }
     if (extra.length) {
-      html += `<optgroup label="Extra-Curricular Events (${isPG ? 'UG &amp; PG' : 'UG Permitted'} · Day 1)">${renderOpts(extra)}</optgroup>`;
+      html += `<optgroup label="Non-Academic Events · ${isPG ? 'UG &amp; PG' : 'UG Permitted'} · Day 1">${renderOpts(extra)}</optgroup>`;
     }
     select.innerHTML = html;
 
     if (el('hint-event')) {
       el('hint-event').textContent = isPG
-        ? 'All 12 arenas are open to PG students (1 arena per student). Use Contingent above to bundle all 12.'
-        : 'UG students can select from the 4 permitted Day 1 Extra-Curricular arenas (Elevate, Resonance, Parallax, Mind Spark).';
+        ? 'PG students can choose from all 12 events (8 Academic + 4 Non-Academic). Use Contingent above to bundle the 8 Academic events.'
+        : 'UG students can register for the 4 Day 1 Non-Academic events below (Elevate, Resonance, Parallax, Mind Spark).';
     }
 
     const stillAllowed = currentVal && permitted.some((ev) => ev.id === currentVal);
@@ -835,23 +845,28 @@
     if (labelSpan) labelSpan.textContent = checked ? `${count} ${count === 1 ? 'team' : 'teams'}` : formatInr(ev.team_fee);
   };
 
+  const getAcademicEvents = () => state.events.filter((ev) => ev.category === 'management' && ev.eligibility === 'PG');
+
   const renderContingentEventsList = () => {
     const container = el('contingent-events-list');
     if (!container) return;
 
+    const academicEvents = getAcademicEvents();
     if (container.dataset.rendered === 'true') {
-      state.events.forEach((ev) => syncContingentRowUI(ev.id));
+      academicEvents.forEach((ev) => syncContingentRowUI(ev.id));
       return;
     }
 
-    container.innerHTML = state.events
+    container.innerHTML = academicEvents
       .map((ev) => {
         const closed = !ev.is_open;
         const count = state.contingentCart.get(ev.id) || 0;
         const checked = count > 0;
         const sizeLabel =
           ev.min_members === ev.max_members
-            ? `${ev.min_members} member${ev.min_members > 1 ? 's' : ''}/team`
+            ? ev.min_members === 1
+              ? 'Solo'
+              : `${ev.min_members} members/team`
             : `${ev.min_members}–${ev.max_members} members/team`;
 
         return `
@@ -861,7 +876,7 @@
             <span>
               <strong>${escapeHtml(ev.name)} · ${escapeHtml(ev.subtitle)}</strong>
               <span class="contingent-event-meta">
-                ${ev.category === 'management' ? 'Academic / Management' : 'Extra-Curricular (Day 1)'} · ${sizeLabel} · ${formatInr(ev.team_fee)} / team
+                Academic · PG Only · ${sizeLabel} · ${formatInr(ev.team_fee)} / team
               </span>
             </span>
           </label>
@@ -911,33 +926,65 @@
     });
   };
 
+  const syncRegPocBar = () => {
+    const labelEl = el('reg-poc-label');
+    const listEl = el('reg-poc-list');
+    if (!labelEl || !listEl) return;
+
+    const studentCoordsHtml = `
+      <a href="tel:+917795054898" class="poc-chip"><strong>Darshan A S</strong> <small>Student Coordinator</small> <span>+91 77950 54898</span></a>
+      <a href="tel:+919731153170" class="poc-chip"><strong>Kavana S</strong> <small>Student Coordinator</small> <span>+91 97311 53170</span></a>`;
+
+    const mode = getRegistrationMode();
+    const ev = mode === 'CONTINGENT' ? null : state.selectedEvent;
+
+    if (!ev || !Array.isArray(ev.coordinators) || ev.coordinators.length === 0) {
+      labelEl.textContent = mode === 'CONTINGENT' ? 'Student Coordinators · Contingent Help' : 'Student Coordinators · Need help?';
+      listEl.innerHTML = studentCoordsHtml;
+      return;
+    }
+
+    labelEl.textContent = `${ev.name} Event POC & Student Coordinators`;
+    const evChips = ev.coordinators
+      .map(
+        (c) =>
+          `<a href="tel:${escapeHtml(c.phone.replace(/\s+/g, ''))}" class="poc-chip poc-chip--event"><strong>${escapeHtml(c.name)}</strong> <small>${escapeHtml(ev.name)} POC</small> <span>${escapeHtml(c.phone)}</span></a>`,
+      )
+      .join('');
+    listEl.innerHTML = evChips + studentCoordsHtml;
+  };
+
   const updateContingentSummary = () => {
     let individualTotal = 0;
     let teams = 0;
     const lines = [];
-    const totalEvents = state.events.length || 12;
+    const academicEvents = getAcademicEvents();
+    const totalEvents = academicEvents.length || 8;
 
     for (const [evId, count] of state.contingentCart) {
-      const ev = state.events.find((x) => x.id === evId);
-      if (!ev) continue;
+      const ev = academicEvents.find((x) => x.id === evId);
+      if (!ev) {
+        state.contingentCart.delete(evId);
+        continue;
+      }
       const sub = ev.team_fee * count;
       individualTotal += sub;
       teams += count;
       lines.push({ name: ev.name, count, sub });
     }
 
-    const missingEvents = state.events.filter((ev) => ev.is_open && !state.contingentCart.has(ev.id));
+    const missingEvents = academicEvents.filter((ev) => ev.is_open && !state.contingentCart.has(ev.id));
     const missingSum = missingEvents.reduce((acc, ev) => acc + ev.team_fee, 0);
     const projectedAllTotal = individualTotal + missingSum;
 
     const packageFee = state.pricing?.current_package_fee || 5000;
     const isEarly = state.pricing?.is_early_bird !== false;
-    const isAll12 = state.events.length > 0 && lines.length >= state.events.length;
-    const payable = isAll12 ? packageFee : individualTotal;
+    const isAll8 = academicEvents.length > 0 && lines.length >= academicEvents.length;
+    const payable = isAll8 ? packageFee : individualTotal;
     const savings = Math.max(0, projectedAllTotal - packageFee);
 
     if (el('cont-count-label')) {
-      el('cont-count-label').textContent = `${lines.length} of ${totalEvents} arenas · ${teams} team${teams === 1 ? '' : 's'}`;
+      el('cont-count-label').textContent = `${lines.length} of ${totalEvents} Academic events · ${teams} team${teams === 1 ? '' : 's'}`;
     }
 
     const banner = el('contingent-package-banner');
@@ -951,7 +998,7 @@
       if (sumStrike) sumStrike.hidden = true;
       if (sumSavings) sumSavings.hidden = true;
       if (el('cont-summary-label')) el('cont-summary-label').textContent = 'Payable Total';
-    } else if (isAll12) {
+    } else if (isAll8) {
       if (contStrike) {
         contStrike.textContent = formatInr(individualTotal);
         contStrike.hidden = false;
@@ -961,7 +1008,7 @@
         sumStrike.hidden = false;
       }
       if (sumSavings) {
-        sumSavings.textContent = `All 12 Unlocked · Save ${formatInr(Math.max(0, individualTotal - packageFee))}`;
+        sumSavings.textContent = `All 8 Academic Unlocked · Save ${formatInr(Math.max(0, individualTotal - packageFee))}`;
         sumSavings.hidden = false;
       }
       if (el('cont-summary-label')) {
@@ -970,10 +1017,10 @@
       if (banner) {
         banner.hidden = false;
         banner.innerHTML = `
-          <h4>Complete 12-Event PG Contingent Package Unlocked</h4>
+          <h4>All 8 Academic Events Selected — PG Contingent Package Applied!</h4>
           <p style="margin:0;font-size:0.9rem;color:var(--ink-700);">
-            Individual Arena Sum: <s>${formatInr(individualTotal)}</s> → Discounted Package Fee: <strong>${formatInr(packageFee)}</strong>.
-            Your contingent saves <strong>${formatInr(Math.max(0, individualTotal - packageFee))}</strong>!
+            Individual Sum: <s>${formatInr(individualTotal)}</s> → Discounted Package Fee: <strong>${formatInr(packageFee)}</strong>.
+            Your college saves <strong>${formatInr(Math.max(0, individualTotal - packageFee))}</strong>!
           </p>`;
       }
     } else {
@@ -986,16 +1033,16 @@
         const remainCnt = missingEvents.length;
         const compareMsg =
           individualTotal >= packageFee
-            ? `Pay <strong>${formatInr(individualTotal - packageFee)} LESS</strong> right now! Add the remaining <strong>${remainCnt}</strong> event${remainCnt === 1 ? '' : 's'} (worth ${formatInr(missingSum)}) to unlock the complete 12-event package for <s>${formatInr(projectedAllTotal)}</s> <strong>${formatInr(packageFee)}</strong> and save <strong>${formatInr(savings)}</strong>!`
-            : `Add the remaining <strong>${remainCnt}</strong> event${remainCnt === 1 ? '' : 's'} (worth ${formatInr(missingSum)}) for just <strong>${formatInr(packageFee - individualTotal)}</strong> more to unlock the complete 12-event package for <s>${formatInr(projectedAllTotal)}</s> <strong>${formatInr(packageFee)}</strong> and save <strong>${formatInr(savings)}</strong>!`;
+            ? `Pay <strong>${formatInr(individualTotal - packageFee)} LESS</strong> right now! Add the remaining <strong>${remainCnt}</strong> Academic event${remainCnt === 1 ? '' : 's'} (worth ${formatInr(missingSum)}) to unlock the full 8-event package for <s>${formatInr(projectedAllTotal)}</s> <strong>${formatInr(packageFee)}</strong> and save <strong>${formatInr(savings)}</strong>!`
+            : `Add the remaining <strong>${remainCnt}</strong> Academic event${remainCnt === 1 ? '' : 's'} (worth ${formatInr(missingSum)}) for just <strong>${formatInr(packageFee - individualTotal)}</strong> more to get all 8 Academic events for <s>${formatInr(projectedAllTotal)}</s> <strong>${formatInr(packageFee)}</strong> and save <strong>${formatInr(savings)}</strong>!`;
         banner.innerHTML = `
-          <h4>Selected ${lines.length} of ${totalEvents} Events · Current Total: ${formatInr(individualTotal)}</h4>
+          <h4>Selected ${lines.length} of ${totalEvents} Academic Events · Total: ${formatInr(individualTotal)}</h4>
           <p style="margin:0 0 0.65rem 0;font-size:0.88rem;color:var(--ink-700);">
             ${compareMsg}<br>
-            <small class="hint">Regular Contingent: ₹5,500 · Early Bird Contingent: <strong>₹5,000</strong> (offer valid till Jan 15th only).</small>
+            <small class="hint">Regular Contingent: ₹5,500 · Early Bird: <strong>₹5,000</strong> (valid till Jan 15th only).</small>
           </p>
           <button type="button" id="cont-select-all-btn" class="btn btn-fire" style="min-block-size:40px;font-size:0.84rem;">
-            Add Remaining ${remainCnt} Events &amp; Unlock ${formatInr(packageFee)} Package →
+            Add Remaining ${remainCnt} Academic Events &amp; Unlock ${formatInr(packageFee)} →
           </button>`;
         el('cont-select-all-btn')?.addEventListener('click', () => {
           for (const ev of missingEvents) state.contingentCart.set(ev.id, 1);
@@ -1009,23 +1056,24 @@
     if (el('cont-total-display')) el('cont-total-display').textContent = formatInr(payable);
 
     el('sum-category-badge').className = 'badge badge--fee';
-    el('sum-category-badge').textContent = 'PG CONTINGENT PACKAGE';
-    el('sum-event-title').textContent = lines.length ? `${lines.length}/${totalEvents} Arenas · ${teams} Teams` : 'Pick Contingent Events';
-    el('sum-event-tagline').textContent = 'PG-exclusive multi-event college delegation package.';
+    el('sum-category-badge').textContent = 'PG CONTINGENT (8 ACADEMIC)';
+    el('sum-event-title').textContent = lines.length ? `${lines.length}/${totalEvents} Academic · ${teams} Teams` : 'Pick Academic Events';
+    el('sum-event-tagline').textContent = 'PG-exclusive 8 Academic events college package.';
     el('live-team-name').textContent = el('cont-team-name')?.value?.trim() || el('cont-college')?.value?.trim() || 'Your PG Contingent';
     el('live-degree').textContent = 'PG CONTINGENT';
     el('sum-final-fee').textContent = formatInr(payable);
     if (el('mob-pill-mode')) el('mob-pill-mode').textContent = 'PG CONTINGENT';
-    if (el('mob-pill-title')) el('mob-pill-title').textContent = lines.length ? `${lines.length}/${totalEvents} Arenas · ${teams} Teams` : 'Pick Contingent Events';
+    if (el('mob-pill-title')) el('mob-pill-title').textContent = lines.length ? `${lines.length}/${totalEvents} Academic · ${teams} Teams` : 'Pick Academic Events';
     if (el('mob-pill-fee')) el('mob-pill-fee').textContent = formatInr(payable);
 
     const list = el('live-roster-list');
     if (list) {
       list.innerHTML = lines.length
         ? lines.map((l) => `<li><span><strong>${escapeHtml(l.name)}</strong> × ${l.count}</span><strong>${formatInr(l.sub)}</strong></li>`).join('')
-        : `<li class="hint">Check one or more events on Step 01 to build your PG contingent order.</li>`;
+        : `<li class="hint">Pick one or more Academic events on Step 01 to calculate your total.</li>`;
     }
     el('sum-coordinators-box').hidden = true;
+    syncRegPocBar();
   };
 
   /* --- PG / UG Team Mode Helpers --- */
@@ -1079,9 +1127,9 @@
     const extra = visibleEvents.filter((ev) => ev.category === 'extracurricular');
 
     container.innerHTML = isPG
-      ? renderGroup('Management Arenas · Days 1 & 2 (PG Only)', mgmt) +
-        renderGroup('Extra-Curricular Arenas · Day 1 (UG & PG)', extra)
-      : renderGroup('Permitted UG Arenas · Day 1', extra);
+      ? renderGroup('Academic Events · Days 1 & 2 (PG Only)', mgmt) +
+        renderGroup('Non-Academic Events · Day 1 (UG & PG)', extra)
+      : renderGroup('Non-Academic Events · Day 1 (UG Permitted)', extra);
 
     container.dataset.mode = deg;
     container.dataset.count = String(visibleEvents.length);
@@ -1162,6 +1210,7 @@
         el('mobile-arena-info').hidden = true;
       }
       el('sum-coordinators-box').hidden = true;
+      syncRegPocBar();
       syncLiveDossierRoster();
       return;
     }
@@ -1170,12 +1219,12 @@
     const sizeText =
       ev.min_members === ev.max_members
         ? ev.min_members === 1
-          ? '1 (Individual)'
+          ? 'Solo (1 Participant)'
           : `${ev.min_members} Members`
         : `${ev.min_members}–${ev.max_members} Members`;
     el('dossier-banner-img').src = eventBannerPath(ev.id);
     el('sum-category-badge').className = `badge ${isMgmt ? 'badge--mgmt' : 'badge--extra'}`;
-    el('sum-category-badge').textContent = isMgmt ? 'PG · Management Arena' : 'UG & PG · Day 1';
+    el('sum-category-badge').textContent = isMgmt ? 'PG · Academic Event' : 'UG & PG · Non-Academic';
     el('sum-event-title').textContent = `${ev.name} (${ev.subtitle})`;
     el('sum-event-tagline').textContent = ev.tagline;
     el('sum-eligibility').textContent = ev.eligibility === 'PG' ? 'PG Exclusively' : 'UG & PG Open';
@@ -1183,7 +1232,7 @@
     el('sum-team-size').textContent = sizeText;
     el('sum-prizes').textContent = ev.prize_summary;
     el('sum-final-fee').textContent = formatInr(ev.team_fee);
-    if (el('mob-pill-mode')) el('mob-pill-mode').textContent = isMgmt ? 'PG · MANAGEMENT' : `${deg} · EXTRA-CURRICULAR`;
+    if (el('mob-pill-mode')) el('mob-pill-mode').textContent = isMgmt ? 'PG · ACADEMIC' : `${deg} · NON-ACADEMIC`;
     if (el('mob-pill-title')) el('mob-pill-title').textContent = `${ev.name} (${ev.subtitle})`;
     if (el('mob-pill-fee')) el('mob-pill-fee').textContent = formatInr(ev.team_fee);
     if (el('mobile-arena-info')) {
@@ -1198,6 +1247,7 @@
       )
       .join('');
     el('sum-coordinators-box').hidden = false;
+    syncRegPocBar();
     syncLiveDossierRoster();
   };
 
@@ -1761,6 +1811,9 @@
         state.screenshotDataUrl = dataUrl;
         el('screenshot-preview-img').src = state.screenshotDataUrl;
         el('screenshot-preview-wrap').hidden = false;
+        el('screenshot-dropzone')?.classList.add('has-file');
+        if (el('shot-file-name')) el('shot-file-name').textContent = `Attached: ${file.name}`;
+        el('err-screenshot')?.classList.remove('is-visible');
         el('stage2-error-summary').hidden = true;
       } catch (err) {
         el('stage2-error-summary').hidden = false;
@@ -1773,6 +1826,8 @@
       state.screenshotDataUrl = '';
       el('pay-screenshot').value = '';
       el('screenshot-preview-wrap').hidden = true;
+      el('screenshot-dropzone')?.classList.remove('has-file');
+      if (el('shot-file-name')) el('shot-file-name').textContent = 'Tap here to attach your UPI payment screenshot';
     });
 
     el('back-to-stage1-btn').addEventListener('click', () => {
@@ -1788,7 +1843,8 @@
 
       if (!state.screenshotDataUrl) {
         errBanner.hidden = false;
-        errBanner.textContent = 'Uploading your UPI payment screenshot or transaction receipt is compulsory.';
+        errBanner.textContent = 'Please upload your UPI payment screenshot before submitting.';
+        el('err-screenshot')?.classList.add('is-visible');
         el('pay-screenshot')?.focus();
         return;
       }

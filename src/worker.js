@@ -257,7 +257,7 @@ function getContingentPricingConfig() {
     early_bird_deadline: '2027-01-15',
     is_early_bird: isEarlyBird,
     current_package_fee: packageFee,
-    total_events_required: 12,
+    total_events_required: 8,
   };
 }
 
@@ -574,7 +574,7 @@ function buildConfirmationHtml({ registration, members, settings, hasInlineQr = 
           • <strong>Breakfast, lunch, food coupons &amp; participation certificates</strong> are provided; off-campus accommodation can be coordinated via our team.<br/>
           • One event per student rule applies &amp; registration fees are non-refundable.<br/>
           • <strong>Venue:</strong> ${escapeHtml(settings.venue_address)} (<a href="${escapeHtml(settings.venue_maps_url || 'https://www.sdmimd.ac.in/')}" style="color:#ffb606;">Google Maps</a>)<br/>
-          • <strong>Organizing Committee Desk:</strong> Darshan A S (+91 77950 54898) · Kavana S (+91 97311 53170)
+          • <strong>Student Coordinators:</strong> Darshan A S (+91 77950 54898) · Kavana S (+91 97311 53170)
         </div>
       </div>
     </div>
@@ -583,37 +583,44 @@ function buildConfirmationHtml({ registration, members, settings, hasInlineQr = 
 
 async function syncAppsScript(env, payload) {
   let primary = { status: 'NOT_CONFIGURED' };
+  const jobs = [];
   if (env.APPS_SCRIPT_WEBHOOK_URL) {
-    try {
-      const resp = await fetch(env.APPS_SCRIPT_WEBHOOK_URL, {
+    jobs.push(
+      fetch(env.APPS_SCRIPT_WEBHOOK_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(9000),
         body: JSON.stringify({ secret: env.APPS_SCRIPT_SECRET || '', ...payload }),
-      });
-      const d = await resp.json().catch(() => ({}));
-      primary = { status: d.ok ? d.email_status || 'SYNCED' : 'ERROR' };
-    } catch (err) {
-      primary = { status: 'ERROR', error: err.message };
-    }
+      })
+        .then(async (resp) => {
+          const d = await resp.json().catch(() => ({}));
+          primary = { status: d.ok ? d.email_status || 'SYNCED' : 'ERROR', error: d.ok ? '' : d.error || 'Webhook error' };
+        })
+        .catch((err) => {
+          primary = { status: 'ERROR', error: err.message || 'Timeout' };
+        }),
+    );
   }
   if (env.APPS_SCRIPT_EVENTS_WEBHOOK_URL && payload.registration) {
-    try {
-      await fetch(env.APPS_SCRIPT_EVENTS_WEBHOOK_URL, {
+    jobs.push(
+      fetch(env.APPS_SCRIPT_EVENTS_WEBHOOK_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(9000),
         body: JSON.stringify({
           secret: env.APPS_SCRIPT_EVENTS_SECRET || env.APPS_SCRIPT_SECRET || '',
           action: 'sync_events_only',
           registration: payload.registration,
         }),
-      });
-    } catch {}
+      }).catch(() => {}),
+    );
   }
+  if (jobs.length) await Promise.allSettled(jobs);
   return primary;
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const pathname = url.pathname;
     const db = env.DB;
@@ -696,6 +703,15 @@ export default {
         const evRow = await db.prepare('SELECT * FROM events WHERE id = ?').bind(evId).first();
         if (!evRow) return json({ ok: false, error: `Invalid arena "${evId}".` }, 404);
         const ev = await formatEventRow(db, evRow);
+        if (ev.category !== 'management' || ev.eligibility !== 'PG') {
+          return json(
+            {
+              ok: false,
+              error: `${ev.name} is a Non-Academic event. PG Contingent applies only to the 8 Academic events; please register separately for Non-Academic events.`,
+            },
+            400,
+          );
+        }
         if (!ev.is_open) return json({ ok: false, error: `Registrations for ${ev.name} are closed.` }, 400);
         if (ev.slots_remaining < teamCount) {
           return json({ ok: false, error: `Only ${ev.slots_remaining} slot(s) remaining in ${ev.name}.` }, 400);
@@ -763,7 +779,7 @@ export default {
       const packagePayable = isAllEvents ? pricingCfg.current_package_fee : standardTotal;
 
       const totalMembersCount = contingentMembers.length || totalTeams;
-      const summaryName = `CONTINGENT (${resolvedItems.length}/12 Arenas · ${totalTeams} Team${totalTeams > 1 ? 's' : ''}): ${resolvedItems
+      const summaryName = `CONTINGENT (${resolvedItems.length}/8 Academic · ${totalTeams} Team${totalTeams > 1 ? 's' : ''}): ${resolvedItems
         .map((x) => `${x.event_name} ×${x.team_count}`)
         .join(', ')}`.slice(0, 220);
 
@@ -1130,15 +1146,55 @@ export default {
 
       if (pathname === '/api/admin/dashboard' && request.method === 'GET') {
         const settings = await getSettingsMap(db);
-        const { results: evRows } = await db.prepare('SELECT * FROM events ORDER BY sort_order ASC').all();
-        const events = await Promise.all((evRows || []).map((r) => formatEventRow(db, r)));
-        const { results: regRows } = await db
-          .prepare(`SELECT * FROM registrations WHERE payment_status != 'DRAFT' ORDER BY created_at DESC`)
-          .all();
-        const registrations = await Promise.all((regRows || []).map((r) => getRegWithMembers(db, r)));
-        const { results: outbox } = await db
-          .prepare('SELECT id, ref_id, recipient_email, subject, html_body, delivery_status, error_message, created_at FROM email_outbox ORDER BY id DESC LIMIT 100')
-          .all();
+        const [{ results: evRows }, { results: regRows }, { results: allMembers }, { results: outbox }] = await Promise.all([
+          db.prepare('SELECT * FROM events ORDER BY sort_order ASC').all(),
+          db
+            .prepare(
+              `SELECT id, ref_id, event_id, event_name, team_name, contact_name, phone, email,
+                      college_name, degree_level, member_count, standard_fee, expected_amount,
+                      claimed_amount, utr_number, account_holder_name, bank_name, is_bulk_payment,
+                      bulk_note, (CASE WHEN screenshot_data != '' THEN 1 ELSE 0 END) AS has_screenshot,
+                      payment_status, entry_token, checked_in, checked_in_at, admin_note,
+                      registration_type, contingent_events_json, approved_at, created_at, updated_at
+               FROM registrations WHERE payment_status != 'DRAFT' ORDER BY created_at DESC`,
+            )
+            .all(),
+          db
+            .prepare(
+              `SELECT tm.registration_id, tm.id, tm.member_order, tm.name, tm.phone, tm.college_year, tm.is_leader
+               FROM team_members tm
+               JOIN registrations r ON r.id = tm.registration_id
+               WHERE r.payment_status != 'DRAFT'
+               ORDER BY tm.member_order ASC`,
+            )
+            .all(),
+          db
+            .prepare(
+              'SELECT id, ref_id, recipient_email, subject, html_body, delivery_status, error_message, created_at FROM email_outbox ORDER BY id DESC LIMIT 100',
+            )
+            .all(),
+        ]);
+
+        const events = await formatAllEventRows(db, evRows || []);
+        const membersByReg = new Map();
+        for (const m of allMembers || []) {
+          const list = membersByReg.get(m.registration_id) || [];
+          list.push(m);
+          membersByReg.set(m.registration_id, list);
+        }
+        const registrations = (regRows || []).map((r) => {
+          let contingentEvents = [];
+          try {
+            contingentEvents = JSON.parse(r.contingent_events_json || '[]');
+          } catch {}
+          return {
+            ...r,
+            has_screenshot: Boolean(r.has_screenshot),
+            registration_type: r.registration_type || 'TEAM',
+            contingent_events: contingentEvents,
+            members: membersByReg.get(r.id) || [],
+          };
+        });
 
         const kpis = {
           total_submitted: registrations.length,
@@ -1186,20 +1242,37 @@ export default {
         const qrPayload = buildEntryScanUrl(url.origin, updated.entry_token);
         const qrPngBase64 = generateQrPngBase64(qrPayload);
         const htmlBody = buildConfirmationHtml({ registration: updated, members: updated.members, settings, hasInlineQr: true });
-        const relay = await syncAppsScript(env, {
-          action: 'approve_and_email',
-          registration: updated,
-          email_subject: subject,
-          email_html: htmlBody,
-          qr_png_base64: qrPngBase64,
-        });
-        await db
-          .prepare(
-            `INSERT INTO email_outbox (ref_id, recipient_email, subject, html_body, delivery_status, error_message, created_at) VALUES (?, ?, ?, ?, ?, '', ?)`,
-          )
-          .bind(updated.ref_id, updated.email, subject, htmlBody, relay.status || 'QUEUED_PREVIEW', now)
-          .run();
 
+        const outIns = await db
+          .prepare(
+            `INSERT INTO email_outbox (ref_id, recipient_email, subject, html_body, delivery_status, error_message, created_at) VALUES (?, ?, ?, ?, 'DISPATCHING', '', ?)`,
+          )
+          .bind(updated.ref_id, updated.email, subject, htmlBody, now)
+          .run();
+        const outboxId = outIns.meta?.last_row_id;
+
+        const dispatchWork = async () => {
+          const relay = await syncAppsScript(env, {
+            action: 'approve_and_email',
+            registration: updated,
+            email_subject: subject,
+            email_html: htmlBody,
+            qr_png_base64: qrPngBase64,
+          });
+          if (outboxId) {
+            await db
+              .prepare('UPDATE email_outbox SET delivery_status = ?, error_message = ? WHERE id = ?')
+              .bind(relay.status || 'SYNCED', relay.error || '', outboxId)
+              .run();
+          }
+          return relay;
+        };
+
+        if (ctx?.waitUntil) {
+          ctx.waitUntil(dispatchWork());
+          return json({ ok: true, registration: updated, emailResult: { status: 'DISPATCHING' } });
+        }
+        const relay = await dispatchWork();
         return json({ ok: true, registration: updated, emailResult: relay });
       }
 
@@ -1214,7 +1287,9 @@ export default {
           .bind(String(body.admin_note || 'UTR verification failed.'), new Date().toISOString(), reg.id)
           .run();
         const updated = await getRegWithMembers(db, await db.prepare('SELECT * FROM registrations WHERE id = ?').bind(reg.id).first());
-        await syncAppsScript(env, { action: 'sync_registration', registration: updated });
+        const syncJob = syncAppsScript(env, { action: 'sync_registration', registration: updated });
+        if (ctx?.waitUntil) ctx.waitUntil(syncJob);
+        else await syncJob;
         return json({ ok: true, ref_id: reg.ref_id, payment_status: 'REJECTED' });
       }
 
@@ -1230,7 +1305,9 @@ export default {
           .bind(next, now, new Date().toISOString(), reg.id)
           .run();
         const updated = await getRegWithMembers(db, await db.prepare('SELECT * FROM registrations WHERE id = ?').bind(reg.id).first());
-        await syncAppsScript(env, { action: 'sync_registration', registration: updated });
+        const syncJob = syncAppsScript(env, { action: 'sync_registration', registration: updated });
+        if (ctx?.waitUntil) ctx.waitUntil(syncJob);
+        else await syncJob;
         return json({ ok: true, ref_id: reg.ref_id, checked_in: Boolean(next), checked_in_at: now });
       }
 
@@ -1304,19 +1381,30 @@ export default {
           const qrPayload = buildEntryScanUrl(url.origin, updated.entry_token);
           const qrPngBase64 = generateQrPngBase64(qrPayload);
           const htmlBody = buildConfirmationHtml({ registration: updated, members: updated.members, settings, hasInlineQr: true });
-          const relay = await syncAppsScript(env, {
-            action: 'approve_and_email',
-            registration: updated,
-            email_subject: subject,
-            email_html: htmlBody,
-            qr_png_base64: qrPngBase64,
-          });
-          await db
+          const outIns = await db
             .prepare(
-              `INSERT INTO email_outbox (ref_id, recipient_email, subject, html_body, delivery_status, error_message, created_at) VALUES (?, ?, ?, ?, ?, '', ?)`,
+              `INSERT INTO email_outbox (ref_id, recipient_email, subject, html_body, delivery_status, error_message, created_at) VALUES (?, ?, ?, ?, 'DISPATCHING', '', ?)`,
             )
-            .bind(updated.ref_id, updated.email, subject, htmlBody, relay.status || 'QUEUED_PREVIEW', now)
+            .bind(updated.ref_id, updated.email, subject, htmlBody, now)
             .run();
+          const outboxId = outIns.meta?.last_row_id;
+          const job = async () => {
+            const relay = await syncAppsScript(env, {
+              action: 'approve_and_email',
+              registration: updated,
+              email_subject: subject,
+              email_html: htmlBody,
+              qr_png_base64: qrPngBase64,
+            });
+            if (outboxId) {
+              await db
+                .prepare('UPDATE email_outbox SET delivery_status = ?, error_message = ? WHERE id = ?')
+                .bind(relay.status || 'SYNCED', relay.error || '', outboxId)
+                .run();
+            }
+          };
+          if (ctx?.waitUntil) ctx.waitUntil(job());
+          else await job();
           approvedRefs.push(updated.ref_id);
         }
         return json({ ok: true, approved_count: approvedRefs.length, approved_refs: approvedRefs });

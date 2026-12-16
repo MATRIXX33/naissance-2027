@@ -3175,3 +3175,209 @@ dialog::backdrop {
     font-size: 0.74rem;
   }
 }
+
+/* =========================================================================
+   Brand Phoenix Crest, Top Event POC Bar & Visible Payment Screenshot Dropzone
+   ========================================================================= */
+.brand-crest {
+  inline-size: clamp(32px, 3.6vw, 40px);
+  block-size: clamp(32px, 3.6vw, 40px);
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 2px 10px rgba(245, 166, 35, 0.25);
+}
+
+.hero-crest-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.hero-crest-badge {
+  inline-size: 56px;
+  block-size: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 6px 20px rgba(245, 166, 35, 0.28);
+}
+
+.footer-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  text-align: start;
+}
+
+.footer-crest {
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.reg-poc-bar {
+  margin-block-end: 1rem;
+  padding: 0.72rem 0.88rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--bg-elevated), var(--fire-gold) 8%);
+  border: 1px solid var(--border-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.reg-poc-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.reg-poc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.poc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.34rem 0.65rem;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  color: var(--ink-900);
+  font-size: 0.78rem;
+  text-decoration: none;
+  min-block-size: 34px;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.poc-chip:hover {
+  border-color: var(--fire-gold);
+}
+
+.poc-chip--event {
+  border-color: color-mix(in oklab, var(--fire-gold), transparent 45%);
+}
+
+.poc-chip small {
+  color: var(--ink-500);
+  font-size: 0.7rem;
+}
+
+.poc-chip span {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.upload-dropzone {
+  position: relative;
+}
+
+.upload-file-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  inline-size: 100%;
+  block-size: 100%;
+  z-index: 2;
+}
+
+.upload-dropzone-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.48rem;
+  padding: 1.35rem 1rem;
+  border-radius: var(--radius-md);
+  border: 2px dashed var(--fire-gold);
+  background: color-mix(in oklab, var(--bg-elevated), var(--fire-gold) 7%);
+  color: var(--ink-900);
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.upload-dropzone-label svg {
+  color: var(--fire-gold);
+}
+
+.upload-dropzone.has-file .upload-dropzone-label {
+  border-style: solid;
+  border-color: var(--ok-color);
+  background: color-mix(in oklab, var(--bg-elevated), var(--ok-color) 10%);
+}
+
+.upload-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 1.15rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--fire-gold), var(--fire-orange));
+  color: #140c08;
+  font-size: 0.88rem;
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(245, 166, 35, 0.25);
+}
+
+.upload-title {
+  font-size: 0.92rem;
+  color: var(--ink-900);
+}
+
+.upload-sub {
+  font-size: 0.78rem;
+  color: var(--ink-500);
+}
+
+@media (max-width: 640px) {
+  .brand {
+    gap: 0.45rem;
+  }
+  .brand-logo {
+    block-size: 32px;
+  }
+  .brand-divider {
+    block-size: 24px;
+  }
+  .brand-crest {
+    inline-size: 28px;
+    block-size: 28px;
+  }
+  .brand-title {
+    font-size: 0.9rem;
+  }
+  .brand-sub {
+    font-size: 0.6rem;
+    letter-spacing: 0.06em;
+  }
+  .hero-crest-badge {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+  .reg-poc-bar {
+    padding: 0.62rem 0.72rem;
+  }
+  .poc-chip {
+    font-size: 0.73rem;
+    padding: 0.28rem 0.55rem;
+  }
+  .poc-chip small {
+    display: none;
+  }
+  .footer-brand-row {
+    flex-direction: column;
+    text-align: center;
+  }
+}

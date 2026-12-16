@@ -250,7 +250,7 @@
           <td>
             <div class="action-stack">
               ${
-                r.screenshot_data
+                r.has_screenshot || r.screenshot_data
                   ? `<button type="button" class="btn-tiny js-view-shot" data-ref="${escapeHtml(r.ref_id)}">View Proof</button>`
                   : ''
               }
@@ -285,8 +285,20 @@
 
     tbody.querySelectorAll('.js-quick-approve').forEach((b) =>
       b.addEventListener('click', async () => {
+        if (b.dataset.busy === '1') return;
+        b.dataset.busy = '1';
+        const prevText = b.textContent;
         b.disabled = true;
-        await approveRef(b.dataset.ref, {});
+        b.textContent = 'Verifying...';
+        try {
+          const ok = await approveRef(b.dataset.ref, {});
+          if (!ok) {
+            b.disabled = false;
+            b.textContent = prevText;
+          }
+        } finally {
+          b.dataset.busy = '0';
+        }
       }),
     );
 
@@ -364,17 +376,26 @@
   };
 
   const approveRef = async (refId, body) => {
-    const resp = await fetch(`/api/admin/registrations/${encodeURIComponent(refId)}/approve`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const d = await resp.json();
-    if (d.ok) {
-      showToast(`${refId} VERIFIED! Entry QR Pass issued & Email ${d.emailResult?.status || 'logged'}.`);
-      await loadDashboard();
-    } else {
-      showToast(d.error || 'Verification failed.', true);
+    try {
+      const resp = await fetch(`/api/admin/registrations/${encodeURIComponent(refId)}/approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const d = await resp.json().catch(() => ({}));
+      if (resp.ok && d.ok) {
+        const hit = state.dashboard?.registrations?.find((x) => x.ref_id === refId);
+        if (hit) hit.payment_status = 'PAID';
+        renderQueueTable();
+        showToast(`${refId} VERIFIED! Entry Pass & Email #2 dispatched.`);
+        loadDashboard();
+        return true;
+      }
+      showToast(d.error || 'Verification failed. Please try again.', true);
+      return false;
+    } catch {
+      showToast('Network issue verifying payment. Please try again.', true);
+      return false;
     }
   };
 

@@ -29,6 +29,7 @@
           <img src="assets/sdmimd-logo-dark.png" alt="SDMIMD Mysuru" width="1000" height="384" class="brand-logo brand-logo--dark">
         </span>
         <span class="brand-divider" aria-hidden="true"></span>
+        <img src="assets/naissance-logo-crest.png" alt="NAISSANCE 2027 Phoenix Logo" width="256" height="256" class="brand-crest">
         <span class="brand-text">
           <span class="brand-title">NAISSANCE 2027</span>
           <span class="brand-sub">the IGNITE: Beyond Business</span>
@@ -67,29 +68,31 @@
   </header>
 
   <main id="main-content" tabindex="-1">
-    <!-- SLIM REGISTRATION HEADER + 12 ARENAS PRE-REGISTRATION INVITE (SHOWS REGISTRATION FORM IMMEDIATELY!) -->
     <section class="register-top-strip">
       <div class="container register-top-flex">
         <div>
-          <p class="section-kicker" style="margin-block-end:0.2rem;">NAISSANCE 2027 · Direct UPI Entry</p>
-          <h1>Register PG, UG or Contingent</h1>
+          <p class="section-kicker" style="margin-block-end:0.2rem;">NAISSANCE 2027 · Quick Registration</p>
+          <h1>Register Your Team or Contingent</h1>
         </div>
         <a href="/arenas" class="btn btn-secondary">
-          <span>New here? Explore all 12 Arenas &amp; Rules before registering</span>
+          <span>See all 12 events &amp; rules first</span>
           <span aria-hidden="true">→</span>
         </a>
       </div>
     </section>
 
-    <!-- REGISTRATION WORKBENCH (IMMEDIATELY VISIBLE) -->
+    <!-- REGISTRATION FORM -->
     <section id="register" class="section section-tight section-register">
       <div class="container">
         <div class="register-layout">
-          <!-- LEFT: LIVE SUMMARY DOSSIER -->
-          <aside class="dossier-preview" aria-label="Live Squad or Contingent Dossier">
+          <!-- LEFT: REGISTRATION SUMMARY -->
+          <aside class="dossier-preview" aria-label="Registration Summary">
             <div class="dossier-head">
-              <img src="assets/sdmimd-logo-dark.png" alt="SDMIMD" width="1000" height="384" class="dossier-sdm-logo dossier-sdm-logo--dark">
-              <img src="assets/sdmimd-logo.png" alt="SDMIMD" width="1000" height="384" class="dossier-sdm-logo dossier-sdm-logo--light">
+              <div style="display:flex;align-items:center;gap:0.45rem;">
+                <img src="assets/naissance-logo-crest.png" alt="NAISSANCE 2027" width="256" height="256" style="inline-size:28px;block-size:28px;border-radius:50%;">
+                <img src="assets/sdmimd-logo-dark.png" alt="SDMIMD" width="1000" height="384" class="dossier-sdm-logo dossier-sdm-logo--dark">
+                <img src="assets/sdmimd-logo.png" alt="SDMIMD" width="1000" height="384" class="dossier-sdm-logo dossier-sdm-logo--light">
+              </div>
               <span class="dossier-edition">NAISSANCE 2027</span>
             </div>
 
@@ -97,83 +100,94 @@
               <img src="assets/arena-management.jpg" alt="" width="1920" height="1080" id="dossier-banner-img" class="dossier-banner-img">
               <div class="dossier-banner-scrim"></div>
               <div class="dossier-banner-copy">
-                <span class="badge badge--mgmt" id="sum-category-badge">Select an Arena</span>
-                <h3 id="sum-event-title">No Arena Selected</h3>
-                <p id="sum-event-tagline">Choose PG, UG, or Contingent mode on the right.</p>
+                <span class="badge badge--mgmt" id="sum-category-badge">Pick an Event</span>
+                <h3 id="sum-event-title">No Event Selected</h3>
+                <p id="sum-event-tagline">Choose PG, UG, or Contingent on the right.</p>
               </div>
             </div>
 
             <div class="dossier-body">
               <div class="live-team-strip">
                 <div>
-                  <span class="mini-label">Team / Contingent Name</span>
-                  <strong id="live-team-name">Your Squad Name</strong>
+                  <span class="mini-label">Team / Contingent</span>
+                  <strong id="live-team-name">Your Team Name</strong>
                 </div>
                 <div>
-                  <span class="mini-label">Registration</span>
+                  <span class="mini-label">Category</span>
                   <strong id="live-degree">PG</strong>
                 </div>
               </div>
 
               <dl class="sum-specs" id="sum-specs-team">
                 <div class="spec-row"><dt>Eligibility</dt><dd id="sum-eligibility">—</dd></div>
-                <div class="spec-row"><dt>Schedule</dt><dd id="sum-day">—</dd></div>
+                <div class="spec-row"><dt>When</dt><dd id="sum-day">—</dd></div>
                 <div class="spec-row"><dt>Team Size</dt><dd id="sum-team-size">—</dd></div>
-                <div class="spec-row"><dt>Prize Pool</dt><dd id="sum-prizes">—</dd></div>
+                <div class="spec-row"><dt>Prizes</dt><dd id="sum-prizes">—</dd></div>
               </dl>
 
               <div class="live-roster-box">
-                <span class="mini-label" id="live-roster-heading">Live Squad Roster</span>
+                <span class="mini-label" id="live-roster-heading">Your Team List</span>
                 <ul id="live-roster-list" class="live-roster-list">
-                  <li class="hint">Select your mode and arena(s) to preview your summary.</li>
+                  <li class="hint">Pick your category and event to see your summary.</li>
                 </ul>
               </div>
 
               <div class="fee-ledger">
                 <div class="ledger-total">
-                  <span id="sum-fee-label">Fixed Event Fee</span>
+                  <span id="sum-fee-label">Registration Fee</span>
                   <div style="text-align:end;">
                     <s id="sum-strike-fee" class="fee-strike" hidden>₹0</s>
                     <strong id="sum-final-fee">₹0</strong>
                   </div>
                 </div>
                 <p id="sum-savings-note" class="savings-pill" hidden></p>
-                <p class="hint" style="margin:0.35rem 0 0 0;">Zero gateway fee via direct UPI / Federal Bank. Verified by organizers.</p>
+                <p class="hint" style="margin:0.35rem 0 0 0;">Direct UPI / Bank transfer — zero convenience fee.</p>
               </div>
 
               <div class="sum-coordinators" id="sum-coordinators-box" hidden>
-                <h4>Arena Coordinators</h4>
+                <h4>Event POC (Need Help?)</h4>
                 <ul id="sum-coordinators-list"></ul>
               </div>
             </div>
           </aside>
 
-          <!-- RIGHT: REGISTRATION WORKBENCH -->
+          <!-- RIGHT: REGISTRATION FORM -->
           <div class="wizard-card">
             <div class="mobile-summary-pill" id="mobile-reg-pill">
               <div style="min-inline-size:0;">
                 <span class="mini-label" id="mob-pill-mode">PG REGISTRATION</span>
-                <strong id="mob-pill-title" style="display:block;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Choose an arena</strong>
+                <strong id="mob-pill-title" style="display:block;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Choose an event</strong>
               </div>
               <strong id="mob-pill-fee" style="font-family:var(--font-mono);font-size:1.15rem;color:var(--accent);flex-shrink:0;">₹0</strong>
+            </div>
+
+            <!-- INSTANT TOP POC / STUDENT COORDINATOR BAR (ALWAYS ACCESSIBLE WITHOUT SCROLLING) -->
+            <div class="reg-poc-bar" id="reg-poc-bar" aria-label="Quick help contacts while registering">
+              <div class="reg-poc-head">
+                <span class="reg-poc-badge" id="reg-poc-label">Student Coordinators · Need help?</span>
+              </div>
+              <div class="reg-poc-chips" id="reg-poc-list">
+                <a href="tel:+917795054898" class="poc-chip"><strong>Darshan A S</strong> <span>+91 77950 54898</span></a>
+                <a href="tel:+919731153170" class="poc-chip"><strong>Kavana S</strong> <span>+91 97311 53170</span></a>
+              </div>
             </div>
 
             <!-- 3-WAY MODE SELECTOR: PG · UG · CONTINGENT -->
             <fieldset class="field-fieldset" style="margin-block-end:1.15rem;">
               <legend>Select Registration Category <span class="req" aria-hidden="true">*</span></legend>
-              <span class="hint mode-intro-hint">Choose <strong>PG</strong> or <strong>UG</strong> for a single team (1 event per student), or <strong>Contingent</strong> (PG Only) for full college delegations.</span>
+              <span class="hint mode-intro-hint">Choose <strong>PG</strong> (all 12 events), <strong>UG</strong> (4 Non-Academic events only), or <strong>Contingent</strong> (PG Only — 8 Academic events).</span>
               <div class="radio-row">
                 <label class="radio-card" for="deg-pg">
                   <input type="radio" id="deg-pg" name="degree_level" value="PG" checked>
-                  <span><strong>PG</strong> <small class="radio-sub-desktop">Postgraduate (MBA/PGDM)</small></span>
+                  <span><strong>PG</strong> <small class="radio-sub-desktop">Postgraduate (All 12 Events)</small></span>
                 </label>
                 <label class="radio-card" for="deg-ug">
                   <input type="radio" id="deg-ug" name="degree_level" value="UG">
-                  <span><strong>UG</strong> <small class="radio-sub-desktop">Undergraduate (BBA/B.Com)</small></span>
+                  <span><strong>UG</strong> <small class="radio-sub-desktop">UG (4 Non-Academic Only)</small></span>
                 </label>
                 <label class="radio-card" for="deg-contingent">
                   <input type="radio" id="deg-contingent" name="degree_level" value="CONTINGENT">
-                  <span><strong>Contingent</strong> <small class="radio-sub-desktop">(PG Only · All 12 = ₹5k)</small></span>
+                  <span><strong>Contingent</strong> <small class="radio-sub-desktop">(PG Only · 8 Academic = ₹5k)</small></span>
                 </label>
               </div>
             </fieldset>
@@ -322,22 +336,22 @@
               <form id="contingent-form" method="POST" action="#" novalidate>
                 <!-- CONTINGENT STEP 1: PICK EVENTS & TOTAL -->
                 <div id="cont-step-1">
-                  <h2 class="wizard-heading">Step 1 · PG Contingent Event Selector &amp; Package Calculator</h2>
+                  <h2 class="wizard-heading">Step 1 · PG Contingent (8 Academic Events)</h2>
 
                   <input type="hidden" id="cont-degree-type" value="PG">
                   <div class="contingent-policy-bar">
                     <div>
-                      <span class="badge badge--mgmt">PG Contingent Only · All 12 Arenas Eligible</span>
+                      <span class="badge badge--mgmt">PG Contingent · 8 Academic Events Only</span>
                       <p class="hint" style="margin:0.35rem 0 0;">
-                        Enroll across all 12 events (8 Management + 4 Extra-Curricular) to unlock the flat <strong><s>₹9,300+</s> ₹5,000 Early Bird Package</strong> (till Jan 15; ₹5,500 Regular).
+                        Select all 8 Academic events to unlock the flat <strong><s>₹6,800</s> ₹5,000 Early Bird fee</strong> (valid till Jan 15; ₹5,500 after). Want Non-Academic events too? Register separately under PG.
                       </p>
                     </div>
                     <button type="button" id="cont-conditions-btn" class="btn btn-secondary">
-                      View Contingent Conditions &amp; Offer
+                      View Contingent Offer &amp; Rules
                     </button>
                   </div>
 
-                  <p class="hint">Select the arenas your PG contingent is participating in and adjust team counts:</p>
+                  <p class="hint">Pick the Academic events your PG college is entering:</p>
                   <div id="contingent-events-list" class="contingent-grid"></div>
 
                   <div id="contingent-package-banner" class="negotiate-banner" hidden></div>
@@ -345,7 +359,7 @@
                   <div class="contingent-summary-bar">
                     <div>
                       <span class="mini-label" id="cont-summary-label">Payable Total</span>
-                      <div style="font-size:0.88rem;color:var(--ink-700);" id="cont-count-label">0 of 12 arenas · 0 teams</div>
+                      <div style="font-size:0.88rem;color:var(--ink-700);" id="cont-count-label">0 of 8 Academic events · 0 teams</div>
                     </div>
                     <div style="text-align:end;">
                       <s id="cont-strike-total" class="fee-strike" hidden>₹0</s>
@@ -503,9 +517,19 @@
                   </div>
 
                   <div class="field">
-                    <label for="pay-screenshot">Payment Screenshot / Transaction History <span class="req">*</span> <span class="optional-tag">(Mandatory · PNG, JPG or WEBP, max 2 MB)</span></label>
-                    <input type="file" id="pay-screenshot" accept="image/png,image/jpeg,image/webp" required>
-                    <div id="err-screenshot" class="error-msg">Uploading a payment screenshot is compulsory.</div>
+                    <label for="pay-screenshot">Payment Screenshot / Receipt <span class="req">*</span> <span class="optional-tag">(Mandatory)</span></label>
+                    <div class="upload-dropzone" id="screenshot-dropzone">
+                      <input type="file" id="pay-screenshot" accept="image/png,image/jpeg,image/webp" required class="upload-file-input">
+                      <label for="pay-screenshot" class="upload-dropzone-label">
+                        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        <span class="upload-cta-btn">Choose Screenshot File</span>
+                        <strong class="upload-title" id="shot-file-name">Tap here to attach your UPI payment screenshot</strong>
+                        <span class="upload-sub">Mandatory · PNG, JPG or WEBP · Phone photos auto-compress</span>
+                      </label>
+                    </div>
+                    <div id="err-screenshot" class="error-msg">Please attach your UPI payment screenshot before submitting.</div>
                     <div id="screenshot-preview-wrap" class="shot-preview" hidden>
                       <img id="screenshot-preview-img" src="" alt="Uploaded payment screenshot preview" width="84" height="84">
                       <button type="button" id="clear-shot-btn" class="btn-tiny">Remove</button>
@@ -553,18 +577,18 @@
       </div>
     </section>
 
-    <!-- ENQUIRY & SUPPORT DESK (MOVED CLEANLY BELOW REGISTRATION FORM) -->
-    <section class="section section-tight priority-enquiry-band" aria-label="Registration Support and Contingent Enquiries">
+    <!-- STUDENT COORDINATORS (BELOW REGISTRATION FORM) -->
+    <section class="section section-tight priority-enquiry-band" aria-label="Student Coordinators">
       <div class="container priority-enquiry-shell">
         <div>
-          <p class="section-kicker">Need Help With Contingent or Registration?</p>
+          <p class="section-kicker">Student Coordinators</p>
           <p style="margin:0;color:var(--ink-700);font-size:0.95rem;">
-            Have questions about team rules, bulk college delegations, or UPI payment confirmation? Reach our organizers directly:
+            Questions about event rules, PG college contingents, or UPI confirmation? Call or message our student coordinators:
           </p>
         </div>
         <div class="enquiry-cards-grid">
           <div class="enquiry-person-card">
-            <span>Contingent &amp; General Desk</span>
+            <span>Student Coordinator</span>
             <strong>Darshan A S</strong>
             <div class="enquiry-actions">
               <a href="tel:+917795054898" class="btn-tiny">+91 77950 54898</a>
@@ -572,7 +596,7 @@
             </div>
           </div>
           <div class="enquiry-person-card">
-            <span>Contingent &amp; General Desk</span>
+            <span>Student Coordinator</span>
             <strong>Kavana S</strong>
             <div class="enquiry-actions">
               <a href="tel:+919731153170" class="btn-tiny">+91 97311 53170</a>
@@ -586,8 +610,13 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p><strong>NAISSANCE 2027 — the IGNITE: Beyond Business</strong> · SDM Institute for Management Development (SDMIMD), Mysuru</p>
-      <p class="footer-meta">5th – 6th February 2027 · Reporting 8:30 AM · <a href="/track">Check Registration Status</a></p>
+      <div class="footer-brand-row">
+        <img src="assets/naissance-logo-crest.png" alt="NAISSANCE 2027" width="256" height="256" class="footer-crest">
+        <div>
+          <p><strong>NAISSANCE 2027 — the IGNITE: Beyond Business</strong> · SDMIMD, Mysuru</p>
+          <p class="footer-meta">5th – 6th February 2027 · Reporting 8:30 AM · <a href="/track">Check Registration Status</a></p>
+        </div>
+      </div>
     </div>
   </footer>
 
@@ -596,8 +625,8 @@
     <div class="dialog-shell">
       <div class="dialog-top" style="background:linear-gradient(135deg,#1d1012,#120b0d);border-block-end:1px solid var(--border-soft);">
         <div>
-          <span class="dialog-badge">PG Only · College Delegation Offer</span>
-          <h1 id="cont-dlg-title">Contingent Conditions &amp; Fee Policy</h1>
+          <span class="dialog-badge">PG Only · 8 Academic Events Offer</span>
+          <h1 id="cont-dlg-title">Contingent Rules &amp; Fee Policy</h1>
         </div>
         <form method="dialog">
           <button type="submit" class="dialog-close" aria-label="Close contingent policy">
@@ -607,14 +636,15 @@
       </div>
       <div class="dialog-body">
         <div class="inline-alert inline-alert--ok" style="margin-block-end:0;">
-          <strong>Early Bird Contingent Offer: ₹5,000</strong> (instead of <s>₹9,300+</s> individually) — valid till <strong>January 15, 2027</strong> only!
+          <strong>Early Bird Contingent Offer: ₹5,000</strong> (instead of <s>₹6,800</s> individually across all 8 Academic events) — valid till <strong>January 15, 2027</strong>!
         </div>
         <ul style="margin:0;padding-inline-start:1.25rem;display:grid;gap:0.55rem;line-height:1.55;">
-          <li><strong>Eligibility:</strong> Contingent registration is exclusively open to <strong>Postgraduate (PG)</strong> colleges.</li>
-          <li><strong>Compulsory All-Event Participation:</strong> It is compulsory to participate in <strong>all 12 events</strong> (8 Academic / Management + 4 Extra-Curricular) to avail the Contingent Package discount.</li>
-          <li><strong>Early Bird Contingent Fee:</strong> <strong>₹5,000</strong> (offer valid till <strong>Jan 15th, 2027</strong> only).</li>
-          <li><strong>Regular Contingent Fee:</strong> <strong>₹5,500</strong> (applicable after Jan 15th, 2027).</li>
-          <li><strong>One-Event-Per-Student Rule:</strong> Each student may register for only one event — enter unique mobile numbers for each participant across your teams.</li>
+          <li><strong>PG Only:</strong> Contingent registration is only for <strong>Postgraduate (PG)</strong> college teams.</li>
+          <li><strong>8 Academic Events Included:</strong> Best Manager, Best Management Team, Business Plan, Finance, Marketing, Human Resources, Business Analytics, and Business Quiz.</li>
+          <li><strong>Compulsory All-8 Participation:</strong> Select all <strong>8 Academic events</strong> to unlock the Contingent discount. (For the 4 Non-Academic Day 1 events, PG or UG squads can register separately.)</li>
+          <li><strong>Early Bird Contingent Fee:</strong> <strong>₹5,000</strong> (till <strong>Jan 15th, 2027</strong> only).</li>
+          <li><strong>Regular Contingent Fee:</strong> <strong>₹5,500</strong> (after Jan 15th, 2027).</li>
+          <li><strong>One Event Per Student:</strong> Each participant can join only one event — enter unique phone numbers for each team member.</li>
         </ul>
       </div>
       <div class="dialog-footer">

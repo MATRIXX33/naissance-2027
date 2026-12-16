@@ -343,12 +343,24 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
       assert.ok(!html.includes('admin.html'), `Public page ${p} must not expose Admin link`);
       assert.ok(!html.includes('Confirmed Teams'), `Confirmed Teams should be removed on ${p}`);
       assert.ok(!/host institution/i.test(html), `Host Institution label must be removed on ${p}`);
+      assert.ok(!/general queries/i.test(html), `General Queries label must be replaced on ${p}`);
+      assert.ok(html.includes('naissance-logo-crest.png'), `Phoenix crest must appear on ${p}`);
       assert.ok(html.includes('the IGNITE:'), `Branding should say the IGNITE on ${p}`);
     }
+    const bmtEv = boot.events.find((e) => e.id === 'beyond-paradigm');
+    assert.ok(bmtEv.coordinators.some((c) => c.name === 'Aditi Joshi' && c.phone === '+91 82170 60175'));
+    const photoEv = boot.events.find((e) => e.id === 'parallax');
+    assert.equal(photoEv.min_members, 1);
+    assert.equal(photoEv.max_members, 1);
+    const hrCheck = boot.events.find((e) => e.id === 'ignyx');
+    assert.equal(hrCheck.prize_winner, 16000);
+    assert.equal(hrCheck.prize_runner, 12000);
+    assert.equal(hrCheck.prize_second_runner, 8000);
+
     const themeHtml = await (await fetch(`${baseUrl}/theme`)).text();
     assert.ok(themeHtml.includes('naissance-2027-brochure.pdf'));
 
-    // 12. Contingent is PG-ONLY (rejects UG), and Full 12-Event Contingent applies ₹5,000 Early Bird discount!
+    // 12. Contingent is PG-ONLY (rejects UG & rejects Non-Academic), and 8-Academic-Event Contingent applies ₹5,000 Early Bird!
     const contUgFail = await fetch(`${baseUrl}/api/registrations/contingent/initiate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -358,14 +370,39 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
         email: 'nikhil@college.edu',
         college_name: 'Mysuru UG College',
         degree_level: 'UG',
-        selected_events: [{ event_id: 'elevate', team_count: 1, teams: [] }],
+        selected_events: [{ event_id: 'ignis', team_count: 1, teams: [] }],
       }),
     });
     assert.equal(contUgFail.status, 400);
 
-    // Build all 12 events with distinct participant phones
+    const contNonAcadFail = await fetch(`${baseUrl}/api/registrations/contingent/initiate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contact_name: 'Nikhil Rao',
+        phone: '9880011223',
+        email: 'nikhil@college.edu',
+        college_name: 'St. Aloysius College',
+        degree_level: 'PG',
+        selected_events: [{
+          event_id: 'elevate',
+          team_count: 1,
+          teams: [{ team_name: 'NoExtra', leader_index: 0, members: [
+            { name: 'D1', phone: '9000011101', college_year: '1st Year PG' },
+            { name: 'D2', phone: '9000011102', college_year: '1st Year PG' },
+            { name: 'D3', phone: '9000011103', college_year: '1st Year PG' },
+            { name: 'D4', phone: '9000011104', college_year: '1st Year PG' },
+          ] }],
+        }],
+      }),
+    });
+    assert.equal(contNonAcadFail.status, 400);
+
+    // Build all 8 Academic events with distinct participant phones
+    const academicEvents = boot.events.filter((ev) => ev.category === 'management' && ev.eligibility === 'PG');
+    assert.equal(academicEvents.length, 8);
     let phoneCounter = 9000010000;
-    const all12Selected = boot.events.map((ev) => {
+    const all8AcademicSelected = academicEvents.map((ev) => {
       const members = [];
       for (let i = 0; i < ev.min_members; i++) {
         phoneCounter += 1;
@@ -393,7 +430,7 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
           college_name: 'St. Aloysius College',
           team_name: 'Aloysius Contingent',
           degree_level: 'PG',
-          selected_events: all12Selected,
+          selected_events: all8AcademicSelected,
         }),
       })
     ).json();
@@ -401,9 +438,9 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
     assert.match(contInit.ref_id, /^NAIS-2027-[A-Z0-9]{6}$/);
     assert.equal(contInit.registration_type, 'CONTINGENT');
     assert.equal(contInit.is_package_discount, true);
-    assert.equal(contInit.standard_fee, 9300);
+    assert.equal(contInit.standard_fee, 6800);
     assert.equal(contInit.expected_amount, 5000);
-    assert.equal(contInit.savings, 4300);
+    assert.equal(contInit.savings, 1800);
 
     // Optional UTR: blank UTR succeeds when screenshot, account holder, and bank name are provided
     const contProof = await (
