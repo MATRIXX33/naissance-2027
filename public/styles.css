@@ -1140,7 +1140,24 @@ code {
   align-items: flex-end;
   justify-content: space-between;
   padding: 0.75rem 1.15rem;
-  background: radial-gradient(circle at 50% 42%, rgba(255, 182, 6, 0.16), #12090c 68%);
+  background: radial-gradient(circle at 50% 42%, rgba(255, 182, 6, 0.2), #12090c 68%);
+}
+
+.card-art-strip::before {
+  content: "";
+  position: absolute;
+  inset-block: 2px auto;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: 148px;
+  block-size: 148px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 62%, rgba(255, 198, 54, 0.42) 0%, rgba(255, 102, 22, 0.34) 40%, rgba(200, 29, 37, 0.22) 64%, transparent 76%),
+    conic-gradient(from 180deg at 50% 54%, transparent 0deg, rgba(255, 152, 28, 0.28) 55deg, transparent 130deg, rgba(255, 72, 24, 0.24) 225deg, transparent 360deg);
+  filter: blur(8px);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .card-art-img {
@@ -1152,8 +1169,117 @@ code {
   block-size: 128px;
   object-fit: contain;
   object-position: center;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+  filter: drop-shadow(0 0 14px rgba(255, 128, 22, 0.32)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
   transition: transform 0.35s ease;
+  z-index: 2;
+}
+
+.event-flame-fx {
+  position: absolute;
+  inset-block: 4px auto;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: 140px;
+  block-size: 140px;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(circle at 50% 52%, #000 50%, rgba(0, 0, 0, 0.72) 64%, transparent 74%);
+  mask-image: radial-gradient(circle at 50% 52%, #000 50%, rgba(0, 0, 0, 0.72) 64%, transparent 74%);
+  z-index: 3;
+}
+
+.event-flame-fx::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(255, 108, 24, 0.26) 40%,
+    rgba(255, 214, 92, 0.44) 50%,
+    rgba(255, 78, 22, 0.22) 60%,
+    transparent 76%
+  );
+  opacity: 0.75;
+}
+
+.event-flame-fx::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 200%;
+  background-image:
+    radial-gradient(2.2px 7px at 18% 16%, rgba(255, 224, 120, 0.92), transparent 72%),
+    radial-gradient(2px 6px at 34% 38%, rgba(255, 124, 28, 0.88), transparent 72%),
+    radial-gradient(2.5px 8px at 52% 24%, rgba(255, 208, 86, 0.9), transparent 72%),
+    radial-gradient(1.8px 6px at 70% 42%, rgba(255, 86, 26, 0.86), transparent 72%),
+    radial-gradient(2.2px 7px at 84% 19%, rgba(255, 216, 102, 0.88), transparent 72%),
+    radial-gradient(2px 7px at 26% 64%, rgba(255, 166, 48, 0.85), transparent 72%),
+    radial-gradient(2.4px 8px at 46% 78%, rgba(255, 228, 130, 0.9), transparent 72%),
+    radial-gradient(1.8px 6px at 64% 68%, rgba(255, 96, 24, 0.85), transparent 72%),
+    radial-gradient(2.1px 7px at 78% 86%, rgba(255, 186, 62, 0.88), transparent 72%),
+    linear-gradient(180deg, transparent 0%, rgba(255, 122, 26, 0.14) 36%, rgba(255, 198, 64, 0.18) 52%, rgba(200, 29, 37, 0.14) 70%, transparent 100%);
+  background-size: 100% 50%;
+  background-repeat: repeat-y;
+}
+
+@keyframes flameHaloPulse {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(0.97) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06) rotate(12deg);
+  }
+}
+
+@keyframes flameEmberStream {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes flameSheenSweep {
+  0%, 100% {
+    transform: translate3d(-42%, 6%, 0) rotate(-6deg);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(42%, -6%, 0) rotate(-6deg);
+    opacity: 0.92;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-art-strip::before,
+  .dossier-arena-banner:has(.dossier-banner-img[src*="assets/events/"])::before,
+  .dialog-art-header::before {
+    animation: flameHaloPulse 3.6s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+  .event-flame-fx::before {
+    animation: flameSheenSweep 4.2s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+  .event-flame-fx::after {
+    animation: flameEmberStream 2.8s linear infinite;
+    will-change: transform;
+  }
+  .event-card:nth-child(3n+2) .event-flame-fx::after,
+  .event-card:nth-child(3n+2) .card-art-strip::before {
+    animation-delay: -1.1s;
+  }
+  .event-card:nth-child(3n) .event-flame-fx::after,
+  .event-card:nth-child(3n) .card-art-strip::before {
+    animation-delay: -2.1s;
+  }
 }
 
 .card-art-scrim {
@@ -1161,11 +1287,12 @@ code {
   inset: 0;
   background: linear-gradient(180deg, transparent 58%, rgba(12, 7, 9, 0.55) 84%, var(--bg-surface) 100%);
   pointer-events: none;
+  z-index: 4;
 }
 
 .card-art-strip > .badge {
   position: relative;
-  z-index: 2;
+  z-index: 5;
 }
 
 .badge {
@@ -1376,6 +1503,37 @@ code {
   object-fit: cover;
 }
 
+.dossier-arena-banner > .event-flame-fx {
+  display: none;
+}
+
+.dossier-arena-banner:has(.dossier-banner-img[src*="assets/events/"])::before {
+  content: "";
+  position: absolute;
+  inset-inline: auto 0.55rem;
+  inset-block: 50% auto;
+  margin-block-start: -61px;
+  inline-size: 122px;
+  block-size: 122px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 60%, rgba(255, 198, 54, 0.44) 0%, rgba(255, 102, 22, 0.34) 44%, rgba(200, 29, 37, 0.2) 66%, transparent 78%);
+  filter: blur(8px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.dossier-arena-banner:has(.dossier-banner-img[src*="assets/events/"]) > .event-flame-fx {
+  display: block;
+  inset-inline: auto 0.65rem;
+  inset-block: 50% auto;
+  margin-inline: 0;
+  margin-block-start: -58px;
+  inline-size: 116px;
+  block-size: 116px;
+  z-index: 3;
+}
+
 .dossier-banner-img[src*="assets/events/"] {
   inset-inline: auto 1rem;
   inset-block: 50% auto;
@@ -1383,8 +1541,8 @@ code {
   inline-size: 104px;
   block-size: 104px;
   object-fit: contain;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.7));
-  z-index: 1;
+  filter: drop-shadow(0 0 12px rgba(255, 130, 24, 0.34)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.7));
+  z-index: 2;
 }
 
 .dossier-arena-banner:has(.dossier-banner-img[src*="assets/events/"]) .dossier-banner-copy {
@@ -1395,11 +1553,12 @@ code {
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg, rgba(10, 6, 8, 0.35) 0%, rgba(10, 6, 8, 0.94) 90%);
+  z-index: 1;
 }
 
 .dossier-banner-copy {
   position: relative;
-  z-index: 2;
+  z-index: 4;
   color: #ffffff;
 }
 
@@ -2291,6 +2450,22 @@ dialog::backdrop {
   background: radial-gradient(circle at 82% 50%, rgba(255, 182, 6, 0.16), #12090d 64%);
 }
 
+.dialog-art-header::before {
+  content: "";
+  position: absolute;
+  inset-inline: auto 3.8rem;
+  inset-block: 50% auto;
+  margin-block-start: -76px;
+  inline-size: 152px;
+  block-size: 152px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 60%, rgba(255, 198, 54, 0.44) 0%, rgba(255, 102, 22, 0.34) 42%, rgba(200, 29, 37, 0.22) 66%, transparent 78%);
+  filter: blur(9px);
+  pointer-events: none;
+  z-index: 1;
+}
+
 .dialog-art-bg {
   position: absolute;
   inset-inline: auto 4.25rem;
@@ -2300,7 +2475,18 @@ dialog::backdrop {
   block-size: 134px;
   object-fit: contain;
   opacity: 0.96;
-  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.72));
+  filter: drop-shadow(0 0 14px rgba(255, 128, 22, 0.34)) drop-shadow(0 10px 24px rgba(0, 0, 0, 0.72));
+  z-index: 2;
+}
+
+.dialog-art-header > .event-flame-fx {
+  inset-inline: auto 3.85rem;
+  inset-block: 50% auto;
+  margin-inline: 0;
+  margin-block-start: -73px;
+  inline-size: 146px;
+  block-size: 146px;
+  z-index: 3;
 }
 
 .dialog-art-scrim {
@@ -2308,11 +2494,12 @@ dialog::backdrop {
   inset: 0;
   background: linear-gradient(90deg, rgba(12, 7, 10, 0.92) 0%, rgba(12, 7, 10, 0.52) 56%, rgba(12, 7, 10, 0.08) 100%);
   pointer-events: none;
+  z-index: 1;
 }
 
 .dialog-top {
   position: relative;
-  z-index: 2;
+  z-index: 4;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -3160,6 +3347,20 @@ dialog::backdrop {
     inline-size: 92px;
     block-size: 92px;
     opacity: 0.34;
+  }
+  .dialog-art-header::before {
+    inset-inline: auto 2.95rem;
+    margin-block-start: -51px;
+    inline-size: 102px;
+    block-size: 102px;
+    opacity: 0.45;
+  }
+  .dialog-art-header > .event-flame-fx {
+    inset-inline: auto 3rem;
+    margin-block-start: -50px;
+    inline-size: 100px;
+    block-size: 100px;
+    opacity: 0.45;
   }
   .dialog-footer {
     flex-direction: column-reverse;

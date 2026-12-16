@@ -61,9 +61,11 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
     assert.equal(hrEv.coordinators[0].phone, '+91 60020 70942');
     assert.equal(hrEv.coordinators[1].name, 'Kushal M');
 
-    // Check brochure PDF & QR scanner vendor library exist
-    const pdfResp = await fetch(`${baseUrl}/assets/naissance-2027-brochure.pdf`);
+    // Check official brochure PDF (and removal of old brochure) + QR scanner vendor library
+    const pdfResp = await fetch(`${baseUrl}/assets/NAISSANCE-2027-Official-Brochure.pdf`);
     assert.equal(pdfResp.status, 200);
+    const oldPdfResp = await fetch(`${baseUrl}/assets/naissance-2027-brochure.pdf`);
+    assert.equal(oldPdfResp.status, 404);
     const jsqrResp = await fetch(`${baseUrl}/vendor/jsQR.js`);
     assert.equal(jsqrResp.status, 200);
 
@@ -392,7 +394,8 @@ test('NAISSANCE 2027 full workflow: Federal Bank QR, mandatory proof + bank deta
     assert.equal(hrCheck.prize_second_runner, 8000);
 
     const themeHtml = await (await fetch(`${baseUrl}/theme`)).text();
-    assert.ok(themeHtml.includes('naissance-2027-brochure.pdf'));
+    assert.ok(themeHtml.includes('NAISSANCE-2027-Official-Brochure.pdf'));
+    assert.ok(!themeHtml.includes('naissance-2027-brochure.pdf'));
     assert.ok(themeHtml.includes('brochure-canvas'));
 
     // 12. Contingent is PG-ONLY (rejects UG & rejects Non-Academic), and 8-Academic-Event Contingent applies ₹5,000 Early Bird!

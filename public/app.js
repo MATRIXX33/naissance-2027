@@ -549,6 +549,7 @@
         <article class="event-card" data-event-id="${escapeHtml(ev.id)}">
           <div class="card-art-strip">
             <img src="${eventBannerPath(ev.id)}" alt="" width="600" height="600" loading="lazy" class="card-art-img">
+            <span class="event-flame-fx" aria-hidden="true"></span>
             <div class="card-art-scrim"></div>
             <span class="badge ${isMgmt ? 'badge--mgmt' : 'badge--extra'}">
               ${isMgmt ? 'PG · Academic' : 'UG & PG · Non-Academic'}
@@ -928,7 +929,7 @@
     listEl.innerHTML = ev.coordinators
       .map(
         (c) =>
-          `<a href="tel:${escapeHtml(c.phone.replace(/\s+/g, ''))}" class="poc-chip poc-chip--event"><strong>${escapeHtml(c.name)}</strong> <small>Event Coordinator</small> <span>${escapeHtml(c.phone)}</span></a>`,
+          `<a href="tel:${escapeHtml(c.phone.replace(/\s+/g, ''))}" class="poc-chip poc-chip--event"><strong>${escapeHtml(c.name)}</strong> <span>${escapeHtml(c.phone)}</span></a>`,
       )
       .join('');
   };
@@ -2107,7 +2108,7 @@
           return;
         }
         if (statusEl) {
-          statusEl.textContent = 'Inline viewer unavailable on this network. Open or download the full 12-page PDF below.';
+          statusEl.textContent = 'Inline viewer unavailable on this network. Open or download the full 25-page PDF below.';
         }
         return;
       }
@@ -2148,13 +2149,13 @@
       };
 
       pdfjs
-        .getDocument('assets/naissance-2027-brochure.pdf')
+        .getDocument('assets/NAISSANCE-2027-Official-Brochure.pdf')
         .promise.then((doc) => {
           pdfDoc = doc;
           renderPage(1);
         })
         .catch(() => {
-          if (statusEl) statusEl.textContent = 'Use the buttons below to open or download the 12-page brochure PDF.';
+          if (statusEl) statusEl.textContent = 'Use the buttons below to open or download the 25-page brochure PDF.';
         });
 
       prevBtn?.addEventListener('click', () => {
