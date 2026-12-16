@@ -395,32 +395,45 @@ code {
 }
 
 @media (max-width: 560px) {
+  .site-header .container {
+    max-inline-size: calc(100% - 1.25rem);
+  }
   .header-inner {
     flex-wrap: nowrap;
-    gap: 0.5rem;
-    padding-block: 0.55rem;
+    gap: 0.45rem;
+    padding-block: 0.5rem;
   }
   .brand {
-    gap: 0.5rem;
+    gap: 0.42rem;
+    flex-shrink: 1;
     min-inline-size: 0;
   }
   .brand-logo {
-    block-size: 38px;
+    block-size: 32px;
   }
   .brand-divider {
-    block-size: 28px;
+    block-size: 24px;
+  }
+  .brand-text {
+    min-inline-size: 0;
   }
   .brand-title {
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     white-space: nowrap;
   }
   .brand-sub {
-    font-size: 0.6rem;
-    letter-spacing: 0.06em;
+    font-size: 0.58rem;
+    letter-spacing: 0.05em;
+    line-height: 1.15;
+    white-space: normal;
   }
   .header-controls {
-    gap: 0.4rem;
+    gap: 0.35rem;
     flex-shrink: 0;
+  }
+  .header-controls .icon-ctrl {
+    min-inline-size: 38px;
+    min-block-size: 38px;
   }
 }
 
